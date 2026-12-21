@@ -1,0 +1,229 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --if-desk: #e4e8ef;
+  --if-panel: #ffffff;
+  --if-panel-muted: #f4f6fa;
+  --if-ink: #101828;
+  --if-ink-muted: #475467;
+  --if-hairline: #d0d5dd;
+  --if-desk-line: rgba(16, 24, 40, 0.055);
+  --if-ultramarine: #2d3be0;
+  --if-ultramarine-strong: #2330bf;
+  --if-ultramarine-soft: #eef0fe;
+  --if-focus: #2d3be0;
+  --if-paid: #1e8e5a;
+  --if-paid-soft: #e7f4ed;
+  --if-overdue: #b54708;
+  --if-overdue-soft: #fdf1e6;
+  --if-tint: #eef0fe;
+  --if-backdrop: rgba(16, 24, 40, 0.46);
+  --if-paper-shadow: 0 1px 2px rgba(16, 24, 40, 0.1), 0 20px 44px -14px rgba(16, 24, 40, 0.26);
+  --if-paper-shadow-dark: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 26px 60px -12px rgba(0, 0, 0, 0.7);
+  --if-dialog-shadow: 0 28px 70px -18px rgba(16, 24, 40, 0.38);
+  --if-toast-shadow: 0 14px 34px -10px rgba(16, 24, 40, 0.32);
+  --if-font-hanken: 'Hanken Grotesk';
+}
+
+.dark {
+  color-scheme: dark;
+  --if-desk: #0d1422;
+  --if-panel: #192231;
+  --if-panel-muted: #121b29;
+  --if-ink: #f2f4f7;
+  --if-ink-muted: #a7b3c5;
+  --if-hairline: #2e3b4f;
+  --if-desk-line: rgba(255, 255, 255, 0.045);
+  --if-ultramarine: #3b4af0;
+  --if-ultramarine-strong: #5261ff;
+  --if-ultramarine-soft: #1d2650;
+  --if-focus: #93a0ff;
+  --if-paid: #4cc38a;
+  --if-paid-soft: #123326;
+  --if-overdue: #f79009;
+  --if-overdue-soft: #3a2712;
+  --if-tint: #1d2650;
+  --if-backdrop: rgba(2, 6, 14, 0.66);
+  --if-paper-shadow: var(--if-paper-shadow-dark);
+  --if-dialog-shadow: 0 30px 80px -18px rgba(0, 0, 0, 0.7);
+  --if-toast-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.6);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--if-desk);
+  color: var(--if-ink);
+  font-family: var(--if-font-hanken), 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--if-ultramarine);
+  color: #ffffff;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--if-focus);
+  outline-offset: 2px;
+}
+
+button,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 text-sm font-medium transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-ultramarine text-white hover:bg-ultramarine-strong;
+  }
+  .btn-secondary {
+    @apply btn border border-hairline bg-panel text-ink hover:border-ink;
+  }
+  .btn-ghost {
+    @apply btn text-ink hover:bg-panel-muted;
+  }
+  .btn-danger {
+    @apply btn border border-hairline bg-panel text-overdue hover:border-overdue;
+  }
+  .btn-sm {
+    @apply min-h-9 px-3 text-[13px];
+  }
+  .icon-btn {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-transparent text-ink-muted transition-colors duration-fast hover:bg-panel-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10;
+  }
+  .icon-btn-bordered {
+    @apply icon-btn border-hairline bg-panel hover:border-ink;
+  }
+  .input {
+    @apply block min-h-11 w-full rounded-control border border-hairline bg-panel px-3 text-sm text-ink placeholder:text-ink-muted/60 transition-colors duration-fast hover:border-ink-muted focus:border-focus focus:outline-none focus:ring-2 focus:ring-ultramarine-soft disabled:cursor-not-allowed disabled:bg-panel-muted disabled:text-ink-muted;
+  }
+  .input-sm {
+    @apply min-h-10 px-2.5 text-[13px];
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium text-ink-muted;
+  }
+  .field-error {
+    @apply mt-1.5 text-xs leading-relaxed text-overdue;
+  }
+  .panel-section {
+    @apply border-b border-hairline px-4 py-4 last:border-b-0;
+  }
+  .section-label {
+    @apply text-[11px] font-bold uppercase tracking-[0.08em] text-ink-muted;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium leading-none;
+  }
+  .badge-draft {
+    @apply badge bg-panel-muted text-ink-muted;
+  }
+  .badge-sent {
+    @apply badge bg-ultramarine-soft text-ultramarine;
+  }
+  .badge-paid {
+    @apply badge bg-paid-soft text-paid;
+  }
+  .badge-overdue {
+    @apply badge bg-overdue-soft text-overdue;
+  }
+  .chip {
+    @apply inline-flex min-h-9 items-center justify-center rounded-full border border-hairline bg-panel px-3 text-xs font-medium text-ink-muted transition-colors duration-fast hover:border-ink hover:text-ink;
+  }
+  .chip-active {
+    @apply border-ink bg-ink text-panel hover:border-ink hover:text-panel;
+  }
+  .desk-canvas {
+    background-color: var(--if-desk);
+    background-image: linear-gradient(var(--if-desk-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--if-desk-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .paper-shadow {
+    box-shadow: var(--if-paper-shadow);
+  }
+  .dialog-backdrop {
+    background: var(--if-backdrop);
+  }
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Hide number input spinners in app forms. Paper number cells are text inputs. */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@keyframes if-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.if-spin {
+  animation: if-spin 0.8s linear infinite;
+}
+
+@keyframes if-skeleton {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.if-skeleton {
+  background: var(--if-panel-muted);
+  animation: if-skeleton 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-area {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,345 @@
+import type { ColumnKey, DocType, DocumentColumns } from '@/types/document';
+import type { TemplateConfig, TemplateFilter, TemplateSupports } from '@/types/template';
+import { DEFAULT_QUOTE_LABELS } from '@/lib/labels';
+
+function cols(overrides: Partial<DocumentColumns> = {}): DocumentColumns {
+  return { hsn: false, sku: false, discount: false, tax: false, amount: true, ...overrides };
+}
+
+function supports(overrides: Partial<TemplateSupports> = {}): TemplateSupports {
+  return {
+    invoice: true,
+    quote: false,
+    gst: false,
+    service: false,
+    minimal: false,
+    retail: false,
+    logo: true,
+    signature: true,
+    upiQr: true,
+    ...overrides,
+  };
+}
+
+export const TEMPLATES: TemplateConfig[] = [
+  {
+    id: 'classic',
+    name: 'Classic',
+    category: 'invoice',
+    layout: 'classic',
+    variant: 'default',
+    fonts: 'formal',
+    defaultAccent: '#1D3557',
+    density: 'regular',
+    tableStyle: 'ruled',
+    headerStyle: 'split',
+    totalsStyle: 'plain',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ quote: true, service: true }),
+  },
+  {
+    id: 'ledger',
+    name: 'Ledger',
+    category: 'invoice',
+    layout: 'grid',
+    variant: 'default',
+    fonts: 'ledger',
+    defaultAccent: '#14532D',
+    density: 'dense',
+    tableStyle: 'grid',
+    headerStyle: 'split',
+    totalsStyle: 'boxed',
+    defaultColumns: cols({ hsn: true, discount: true, tax: true }),
+    defaultLabels: { documentTitle: 'Invoice', rate: 'Rate', amount: 'Amount' },
+    supports: supports({ gst: true }),
+  },
+  {
+    id: 'whitespace',
+    name: 'Whitespace',
+    category: 'minimal',
+    layout: 'minimal',
+    variant: 'default',
+    fonts: 'modern',
+    defaultAccent: '#0F766E',
+    density: 'airy',
+    tableStyle: 'borderless',
+    headerStyle: 'minimal',
+    totalsStyle: 'stacked',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ quote: true, service: true, minimal: true }),
+  },
+  {
+    id: 'bold-band',
+    name: 'Bold Band',
+    category: 'invoice',
+    layout: 'band',
+    variant: 'default',
+    fonts: 'geometric',
+    defaultAccent: '#B91C1C',
+    density: 'regular',
+    tableStyle: 'banded',
+    headerStyle: 'band',
+    totalsStyle: 'highlight',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ quote: true, service: true }),
+  },
+  {
+    id: 'sidebar',
+    name: 'Sidebar',
+    category: 'invoice',
+    layout: 'sidebar',
+    variant: 'default',
+    fonts: 'modern',
+    defaultAccent: '#0F4C81',
+    density: 'regular',
+    tableStyle: 'ruled',
+    headerStyle: 'sidebar',
+    totalsStyle: 'plain',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ quote: true }),
+  },
+  {
+    id: 'boardroom',
+    name: 'Boardroom',
+    category: 'invoice',
+    layout: 'boardroom',
+    variant: 'default',
+    fonts: 'formal',
+    defaultAccent: '#7A1F2B',
+    density: 'regular',
+    tableStyle: 'ruled',
+    headerStyle: 'two-tone',
+    totalsStyle: 'boxed',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ quote: true }),
+  },
+  {
+    id: 'studio',
+    name: 'Studio',
+    category: 'service',
+    layout: 'studio',
+    variant: 'default',
+    fonts: 'editorial',
+    defaultAccent: '#C2410C',
+    density: 'airy',
+    tableStyle: 'borderless',
+    headerStyle: 'oversized',
+    totalsStyle: 'stacked',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ quote: true, service: true }),
+  },
+  {
+    id: 'receipt',
+    name: 'Receipt',
+    category: 'minimal',
+    layout: 'thermal',
+    variant: 'default',
+    fonts: 'mono',
+    defaultAccent: '#111827',
+    density: 'dense',
+    tableStyle: 'dashed',
+    headerStyle: 'ticket',
+    totalsStyle: 'stacked',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Receipt', number: 'Receipt no.', amountDue: 'Amount due' },
+    supports: supports({ retail: true, signature: false }),
+  },
+  {
+    id: 'hourly',
+    name: 'Hourly',
+    category: 'service',
+    layout: 'hourly',
+    variant: 'default',
+    fonts: 'modern',
+    defaultAccent: '#1E40AF',
+    density: 'regular',
+    tableStyle: 'ruled',
+    headerStyle: 'statement',
+    totalsStyle: 'plain',
+    defaultColumns: cols({ tax: true }),
+    defaultLabels: {
+      documentTitle: 'Invoice',
+      qty: 'Hours',
+      rate: 'Rate per hour',
+      description: 'Work item',
+      project: 'Project',
+      period: 'Billing period',
+      amount: 'Amount',
+    },
+    supports: supports({ quote: true, service: true }),
+  },
+  {
+    id: 'tax-invoice',
+    name: 'Tax Invoice (GST)',
+    category: 'gst',
+    layout: 'grid',
+    variant: 'gst',
+    fonts: 'ledger',
+    defaultAccent: '#B42318',
+    density: 'regular',
+    tableStyle: 'grid',
+    headerStyle: 'split',
+    totalsStyle: 'boxed',
+    defaultColumns: cols({ hsn: true, discount: true, tax: true }),
+    defaultLabels: { documentTitle: 'Tax Invoice', hsn: 'HSN/SAC', cgst: 'CGST', sgst: 'SGST', igst: 'IGST' },
+    supports: supports({ gst: true }),
+  },
+  {
+    id: 'quotation',
+    name: 'Quotation',
+    category: 'quote',
+    layout: 'classic',
+    variant: 'quotation',
+    fonts: 'editorial',
+    defaultAccent: '#7C4A03',
+    density: 'airy',
+    tableStyle: 'ruled',
+    headerStyle: 'split',
+    totalsStyle: 'plain',
+    defaultColumns: cols(),
+    defaultLabels: { ...DEFAULT_QUOTE_LABELS, documentTitle: 'Quotation' },
+    supports: supports({ invoice: false, quote: true, service: true }),
+  },
+  {
+    id: 'proforma',
+    name: 'Proforma',
+    category: 'gst',
+    layout: 'boardroom',
+    variant: 'proforma',
+    fonts: 'ledger',
+    defaultAccent: '#5B21B6',
+    density: 'regular',
+    tableStyle: 'ruled',
+    headerStyle: 'two-tone',
+    totalsStyle: 'boxed',
+    defaultColumns: cols({ hsn: true, tax: true }),
+    defaultLabels: {
+      documentTitle: 'Proforma invoice',
+      amountDue: 'Balance due',
+      advance: 'Advance received',
+      balanceDue: 'Balance due',
+    },
+    supports: supports({ gst: true }),
+  },
+  {
+    id: 'amount-due-first',
+    name: 'Amount Due First',
+    category: 'service',
+    layout: 'due-first',
+    variant: 'default',
+    fonts: 'geometric',
+    defaultAccent: '#0B3B60',
+    density: 'regular',
+    tableStyle: 'ruled',
+    headerStyle: 'boxed',
+    totalsStyle: 'highlight',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice', amountDue: 'Amount due' },
+    supports: supports({ quote: true, service: true }),
+  },
+  {
+    id: 'elegant',
+    name: 'Elegant',
+    category: 'minimal',
+    layout: 'minimal',
+    variant: 'elegant',
+    fonts: 'formal',
+    defaultAccent: '#6B1F2A',
+    density: 'airy',
+    tableStyle: 'ruled',
+    headerStyle: 'minimal',
+    totalsStyle: 'boxed',
+    defaultColumns: cols(),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ quote: true, service: true, minimal: true }),
+  },
+  {
+    id: 'compact',
+    name: 'Compact',
+    category: 'invoice',
+    layout: 'compact',
+    variant: 'default',
+    fonts: 'ledger',
+    defaultAccent: '#334155',
+    density: 'dense',
+    tableStyle: 'ruled',
+    headerStyle: 'split',
+    totalsStyle: 'plain',
+    defaultColumns: cols({ discount: true }),
+    defaultLabels: { documentTitle: 'Invoice' },
+    supports: supports({ gst: true, retail: true }),
+  },
+  {
+    id: 'retail-counter',
+    name: 'Retail Counter',
+    category: 'invoice',
+    layout: 'grid',
+    variant: 'retail',
+    fonts: 'geometric',
+    defaultAccent: '#0F766E',
+    density: 'dense',
+    tableStyle: 'grid',
+    headerStyle: 'boxed',
+    totalsStyle: 'boxed',
+    defaultColumns: cols({ sku: true, discount: true }),
+    defaultLabels: {
+      documentTitle: 'Tax Invoice',
+      rate: 'MRP',
+      amount: 'Net',
+      qty: 'Qty',
+      discount: 'Discount',
+    },
+    supports: supports({ gst: true, retail: true }),
+  },
+];
+
+export const TEMPLATE_FILTERS: Array<{ id: 'all' | TemplateFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'invoice', label: 'Invoice' },
+  { id: 'quote', label: 'Quote' },
+  { id: 'gst', label: 'GST' },
+  { id: 'service', label: 'Service' },
+  { id: 'minimal', label: 'Minimal' },
+];
+
+export const DEFAULT_TEMPLATE_ID = 'classic';
+
+export function getTemplate(id: string): TemplateConfig {
+  return TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0]!;
+}
+
+export function hasTemplate(id: string): boolean {
+  return TEMPLATES.some((template) => template.id === id);
+}
+
+export function templateMatchesFilter(template: TemplateConfig, filter: 'all' | TemplateFilter): boolean {
+  if (filter === 'all') return true;
+  return template.supports[filter];
+}
+
+export function filterTemplates(filter: 'all' | TemplateFilter): TemplateConfig[] {
+  return TEMPLATES.filter((template) => templateMatchesFilter(template, filter));
+}
+
+export function templateSupportsType(template: TemplateConfig, type: DocType): boolean {
+  return type === 'invoice' ? template.supports.invoice : template.supports.quote;
+}
+
+/** Columns that must stay visible so amounts always make sense. */
+export function sanitizeColumns(columns: DocumentColumns): DocumentColumns {
+  return { ...columns };
+}
+
+export const TOGGLEABLE_COLUMNS: Array<{ key: ColumnKey; label: string }> = [
+  { key: 'hsn', label: 'HSN / SAC' },
+  { key: 'sku', label: 'SKU' },
+  { key: 'discount', label: 'Discount' },
+  { key: 'tax', label: 'Tax %' },
+  { key: 'amount', label: 'Line amount' },
+];
