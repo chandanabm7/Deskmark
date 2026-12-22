@@ -17,18 +17,20 @@ export function AppShell({
   children,
   actions,
   mainClassName,
+  fullHeight = false,
 }: {
   children: ReactNode;
   actions?: ReactNode;
   mainClassName?: string;
+  fullHeight?: boolean;
 }) {
   const pathname = usePathname();
   const { settings, setTheme } = useApp();
   const dark = settings.theme === 'dark';
 
   return (
-    <div className="flex min-h-dvh flex-col bg-desk text-ink">
-      <header className="no-print sticky top-0 z-40 border-b border-hairline bg-panel/95 backdrop-blur-[2px]">
+    <div className={cn('flex flex-col bg-desk text-ink', fullHeight ? 'h-dvh overflow-hidden' : 'min-h-dvh')}>
+      <header className="no-print sticky top-0 z-40 border-b border-hairline bg-panel backdrop-blur-[2px]">
         <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-2 px-3 sm:gap-4 sm:px-6">
           <Link
             href="/"

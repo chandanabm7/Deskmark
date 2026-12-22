@@ -1,5 +1,6 @@
 import type { InvoiceDoc } from '@/types/document';
 import { formatDocumentNumber } from '@/lib/numbering';
+import { formatDate } from '@/lib/dates';
 import type { DocChangeHandler } from '../editTypes';
 import { DateField } from './DateField';
 import { Field } from './Field';
@@ -56,7 +57,7 @@ export function MetaFields({ doc, editable, onChange, className, showLabels = tr
               ) : (
                 <span className="if-tnum">{doc.number}</span>
               )
-            ) : (
+            ) : canEdit ? (
               <DateField
                 value={row.key === 'issueDate' ? doc.issueDate : doc.dueDate}
                 dateFormat={doc.dateFormat}
@@ -66,6 +67,8 @@ export function MetaFields({ doc, editable, onChange, className, showLabels = tr
                 ariaLabel={row.key === 'issueDate' ? 'Issue date' : doc.type === 'quote' ? 'Validity date' : 'Due date'}
                 skipTab={skipDateTab}
               />
+            ) : (
+              <span className="if-tnum">{formatDate(row.key === 'issueDate' ? doc.issueDate : doc.dueDate, doc.dateFormat)}</span>
             )}
           </span>
         </div>

@@ -9,7 +9,7 @@ export function ToastViewport() {
   if (toasts.length === 0) return null;
   return (
     <div
-      className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex flex-col items-center gap-2 px-4 sm:bottom-6"
+      className="no-print pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex flex-col items-center gap-2 px-4 sm:bottom-6"
       aria-live="polite"
       aria-atomic="false"
     >
@@ -19,7 +19,7 @@ export function ToastViewport() {
           role={toast.tone === 'error' ? 'alert' : 'status'}
           className={cn(
             'pointer-events-auto flex min-h-11 w-full max-w-md items-center gap-2.5 rounded-panel border bg-panel px-3.5 py-2.5 text-sm text-ink shadow-toast',
-            toast.tone === 'error' ? 'border-overdue/50' : 'border-hairline',
+            toast.tone === 'error' ? 'border-overdue' : 'border-hairline',
           )}
         >
           {toast.tone === 'success' ? (

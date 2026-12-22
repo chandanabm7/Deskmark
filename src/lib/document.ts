@@ -13,7 +13,7 @@ import type { TemplateConfig } from '@/types/template';
 import { addDays, formatHistoryTime, isPastDue, monthRange, toIsoDate, todayIso } from './dates';
 import { createId } from './ids';
 import { BASE_LABELS, mergeLabelsOnTemplateSwitch, resolveLabels } from './labels';
-import { nextDocumentNumber } from './numbering';
+import { nextDocumentNumber, numberPrefix } from './numbering';
 import { computeTotals } from './totals';
 import { getTemplate, templateSupportsType } from '@/features/templates/registry';
 
@@ -160,6 +160,37 @@ export function applyTemplateSwitch(doc: InvoiceDoc, templateId: string, nowIso:
 
 export function regenerateItemIds(items: LineItem[]): LineItem[] {
   return items.map((item) => ({ ...item, id: createId('item') }));
+}
+
+/**
+ * Change a document between invoice and quote. Custom labels survive, and an
+auto-generated number moves to the new series (INV- / QT-).
+ */
+export function changeDocumentType(
+  doc: InvoiceDoc,
+  type: DocType,
+  documents: Pick<InvoiceDoc, 'type' | 'number'>[],
+  nowIso: string,
+): InvoiceDoc {
+  if (doc.type === type) return doc;
+  const template = getTemplate(doc.templateId);
+  const oldDefault = resolveLabels(template, doc.type);
+  const newDefault = resolveLabels(template, type);
+  const prefix = `${numberPrefix(doc.type)}-`;
+  const suffix = doc.number.startsWith(prefix) ? doc.number.slice(prefix.length) : '';
+  const isAutoNumber = /^\d+$/.test(suffix);
+  const status: InvoiceDoc['status'] =
+    type === 'quote' && (doc.status === 'paid' || doc.status === 'overdue') ? 'sent' : doc.status;
+  return {
+    ...doc,
+    type,
+    status,
+    number: isAutoNumber ? nextDocumentNumber(documents, type) : doc.number,
+    labels: mergeLabelsOnTemplateSwitch(doc.labels, oldDefault, newDefault),
+    paidAt: type === 'quote' ? null : doc.paidAt,
+    advancePercent: template.variant === 'proforma' ? doc.advancePercent : 0,
+    updatedAt: nowIso,
+  };
 }
 
 /** Convert a quote to a fresh draft invoice. The quote is not changed. */

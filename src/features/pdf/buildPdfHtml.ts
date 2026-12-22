@@ -1,7 +1,8 @@
+import 'server-only';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream } from 'react-dom/server.edge';
 import type { InvoiceDoc } from '@/types/document';
 import { PAGE_DIMENSIONS, paginateDocument } from '@/lib/pagination';
 import { InvoiceDocument } from '@/features/templates/InvoiceDocument';
@@ -41,13 +42,28 @@ async function getEmbeddedFontCss(): Promise<string> {
   return embeddedFontCss;
 }
 
+async function renderMarkup(doc: InvoiceDoc): Promise<string> {
+  const stream = await renderToReadableStream(createElement(InvoiceDocument, { doc, editable: false }));
+  await stream.allReady;
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let markup = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    markup += decoder.decode(value, { stream: true });
+  }
+  markup += decoder.decode();
+  return markup;
+}
+
 /** Server-rendered HTML for one invoice. Uses the same InvoiceDocument and CSS as the screen. */
 export async function buildPdfHtml(doc: InvoiceDoc): Promise<string> {
   const template = getTemplate(doc.templateId);
   const dims = PAGE_DIMENSIONS[doc.pageSize];
   const pageCount = paginateDocument(doc, template).pageCount;
   const css = await getEmbeddedFontCss();
-  const markup = renderToStaticMarkup(createElement(InvoiceDocument, { doc, editable: false }));
+  const markup = await renderMarkup(doc);
 
   return `<!doctype html>
 <html lang="en">

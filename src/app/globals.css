@@ -107,7 +107,7 @@ button,
     @apply icon-btn border-hairline bg-panel hover:border-ink;
   }
   .input {
-    @apply block min-h-11 w-full rounded-control border border-hairline bg-panel px-3 text-sm text-ink placeholder:text-ink-muted/60 transition-colors duration-fast hover:border-ink-muted focus:border-focus focus:outline-none focus:ring-2 focus:ring-ultramarine-soft disabled:cursor-not-allowed disabled:bg-panel-muted disabled:text-ink-muted;
+    @apply block min-h-11 w-full rounded-control border border-hairline bg-panel px-3 text-sm text-ink placeholder:text-ink-muted transition-colors duration-fast hover:border-ink-muted focus:border-focus focus:outline-none focus:ring-2 focus:ring-ultramarine-soft disabled:cursor-not-allowed disabled:bg-panel-muted disabled:text-ink-muted;
   }
   .input-sm {
     @apply min-h-10 px-2.5 text-[13px];
@@ -203,6 +203,51 @@ input[type='number']::-webkit-inner-spin-button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Editor paper stage: the paper lifts off the desk on screen, never in print or PDF. */
+.paper-stage .if-page {
+  box-shadow: var(--if-paper-shadow);
+}
+
+.editor-canvas {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--if-hairline) transparent;
+}
+
+@media print {
+  .paper-stage .if-page {
+    box-shadow: none !important;
+  }
+  .editor-canvas {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .paper-stage {
+    width: auto !important;
+    height: auto !important;
+  }
+  .paper-stage > div {
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+  }
+  .if-field,
+  .if-field-shell,
+  .if-field-wrap {
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .if-row-controls,
+  .if-upload,
+  .if-add-item,
+  .if-upload-input {
+    display: none !important;
   }
 }
 
