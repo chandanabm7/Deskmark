@@ -81,7 +81,7 @@ export function SettingsScreen() {
         <div>
           <h1 className="text-[clamp(1.5rem,3vw,2rem)] font-bold leading-tight tracking-[-0.02em]">Settings</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Your business details fill every new invoice. They save on this device only.
+            Your business details fill every invoice. They save on this device only.
           </p>
         </div>
 
@@ -192,7 +192,7 @@ export function SettingsScreen() {
             <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
               <div className="sm:col-span-2">
                 <label className="label" htmlFor="biz-upi">
-                  UPI ID
+                  UPI ID for your payment QR
                 </label>
                 <input
                   id="biz-upi"
@@ -203,7 +203,10 @@ export function SettingsScreen() {
                   onChange={(event) => setBusiness('upiId', event.target.value)}
                   placeholder="acmestudio@okhdfcbank"
                 />
-                <p className="mt-1 text-xs text-ink-muted">Printed next to a UPI QR on invoices and added to payment emails.</p>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Enter your UPI ID, such as yourname@bank. InvoiceFlow makes the QR code from it and prints it on your
+                  invoices. Saving updates every invoice on this device.
+                </p>
               </div>
               <div>
                 <label className="label" htmlFor="biz-bank">
@@ -358,7 +361,7 @@ export function SettingsScreen() {
               </div>
               <div className="flex items-end">
                 <p className="text-xs leading-relaxed text-ink-muted">
-                  Defaults apply to new invoices and quotes. Existing documents keep their own settings.
+                  Defaults apply to new invoices and quotes. Currency and date format on existing documents stay as they are.
                 </p>
               </div>
             </div>

@@ -455,6 +455,71 @@ function DetailsTab({
       </section>
 
       <section className="panel-section">
+        <p className="section-label mb-2.5">Payment and UPI</p>
+        <label className="label" htmlFor="detail-upi-id">
+          UPI ID
+        </label>
+        <input
+          id="detail-upi-id"
+          type="text"
+          className="input input-sm"
+          value={doc.business.upiId}
+          maxLength={120}
+          placeholder="yourname@bank"
+          onChange={(event) =>
+            applyChange(
+              (d) => ({ ...d, business: { ...d.business, upiId: event.target.value } }),
+              'business.upiId',
+            )
+          }
+        />
+        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+          The payment QR on the paper uses this UPI ID and the amount due. To change it on every invoice, save it in
+          Settings.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div>
+            <label className="label" htmlFor="detail-bank-name">
+              Bank name
+            </label>
+            <input
+              id="detail-bank-name"
+              type="text"
+              className="input input-sm"
+              value={doc.business.bankName}
+              maxLength={120}
+              placeholder="Bank name"
+              onChange={(event) =>
+                applyChange(
+                  (d) => ({ ...d, business: { ...d.business, bankName: event.target.value } }),
+                  'business.bankName',
+                )
+              }
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="detail-account-number">
+              Account number
+            </label>
+            <input
+              id="detail-account-number"
+              type="text"
+              className="input input-sm font-mono"
+              value={doc.business.accountNumber}
+              maxLength={40}
+              placeholder="Account number"
+              onChange={(event) =>
+                applyChange(
+                  (d) => ({ ...d, business: { ...d.business, accountNumber: event.target.value } }),
+                  'business.accountNumber',
+                )
+              }
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="panel-section">
         <p className="section-label mb-2.5">Dates</p>
         <div className="grid grid-cols-2 gap-2.5">
           <div>

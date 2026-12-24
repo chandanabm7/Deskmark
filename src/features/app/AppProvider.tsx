@@ -281,12 +281,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     removeStoredClient(id);
   }, []);
 
-  const updateSettings = useCallback((next: AppSettings) => {
-    settingsRef.current = next;
-    setSettings(next);
-    saveSettings(next);
-    applyTheme(next.theme);
-  }, []);
+  const updateSettings = useCallback(
+    (next: AppSettings) => {
+      settingsRef.current = next;
+      setSettings(next);
+      saveSettings(next);
+      applyTheme(next.theme);
+      // Business details are shared by every document, so a new UPI ID or logo
+      // in Settings must also reach invoices that already exist.
+      if (docsRef.current.length > 0) {
+        persistDocs(
+          docsRef.current.map((doc) => ({
+            ...doc,
+            business: { ...next.business },
+          })),
+        );
+      }
+    },
+    [persistDocs],
+  );
 
   const setTheme = useCallback((theme: Theme) => {
     const current = settingsRef.current;
