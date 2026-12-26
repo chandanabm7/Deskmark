@@ -7,16 +7,22 @@ export interface QrPath {
 
 /** Synchronous QR module path for the vector QR printed on the paper. */
 export function buildQrPath(text: string, marginModules = 2): QrPath {
-  const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
-  const size = qr.modules.size;
-  const data = qr.modules.data;
-  const parts: string[] = [];
-  for (let row = 0; row < size; row += 1) {
-    for (let col = 0; col < size; col += 1) {
-      if (data[row * size + col]) parts.push(`M${col + marginModules} ${row + marginModules}h1v1h-1z`);
+  const clean = text.trim();
+  if (!clean) return { viewBoxSize: 1, path: '' };
+  try {
+    const qr = QRCode.create(clean, { errorCorrectionLevel: 'M' });
+    const size = qr.modules.size;
+    const data = qr.modules.data;
+    const parts: string[] = [];
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        if (data[row * size + col]) parts.push(`M${col + marginModules} ${row + marginModules}h1v1h-1z`);
+      }
     }
+    return { viewBoxSize: size + marginModules * 2, path: parts.join('') };
+  } catch {
+    return { viewBoxSize: 1, path: '' };
   }
-  return { viewBoxSize: size + marginModules * 2, path: parts.join('') };
 }
 
 /** PNG buffer for email CID attachments and client-side previews. */

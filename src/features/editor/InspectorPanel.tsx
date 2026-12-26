@@ -21,9 +21,12 @@ import { addDays, formatHistoryTime, todayIso } from '@/lib/dates';
 import { formatDocumentNumber } from '@/lib/numbering';
 import { markPaid, partyFromClient } from '@/lib/document';
 import { isHexColor } from '@/lib/money';
+import { buildInvoiceUpiUri, isLikelyUpiId } from '@/lib/upi';
 import { cn } from '@/lib/cn';
 import { LogoUploader } from '@/features/templates/parts/LogoUploader';
 import { SignatureUploader } from '@/features/templates/parts/SignatureUploader';
+import { UpiQr } from '@/features/templates/parts/UpiQr';
+import { UpiQrUploader } from '@/features/templates/parts/UpiQrUploader';
 import { createId } from '@/lib/ids';
 
 export type InspectorTab = 'customize' | 'details';
@@ -456,27 +459,77 @@ function DetailsTab({
 
       <section className="panel-section">
         <p className="section-label mb-2.5">Payment and UPI</p>
-        <label className="label" htmlFor="detail-upi-id">
-          UPI ID
-        </label>
-        <input
-          id="detail-upi-id"
-          type="text"
-          className="input input-sm"
-          value={doc.business.upiId}
-          maxLength={120}
-          placeholder="yourname@bank"
-          onChange={(event) =>
-            applyChange(
-              (d) => ({ ...d, business: { ...d.business, upiId: event.target.value } }),
-              'business.upiId',
-            )
-          }
-        />
-        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-          The payment QR on the paper uses this UPI ID and the amount due. To change it on every invoice, save it in
-          Settings.
-        </p>
+        {(() => {
+          const upiTrimmed = doc.business.upiId.trim();
+          const upiValid = upiTrimmed ? isLikelyUpiId(upiTrimmed) : true;
+          const qrPayload =
+            upiTrimmed && upiValid && doc.currency === 'INR' && !doc.business.upiQrDataUrl
+              ? buildInvoiceUpiUri({
+                  upiId: upiTrimmed,
+                  payeeName: doc.business.name || 'Business',
+                  amountPaise: 0,
+                  invoiceNumber: doc.number,
+                })
+              : null;
+          return (
+            <>
+              <label className="label" htmlFor="detail-upi-id">
+                UPI ID
+              </label>
+              <input
+                id="detail-upi-id"
+                type="text"
+                className={cn('input input-sm', upiTrimmed && !upiValid && 'border-overdue')}
+                value={doc.business.upiId}
+                maxLength={120}
+                placeholder="yourname@bank"
+                onChange={(event) =>
+                  applyChange(
+                    (d) => ({ ...d, business: { ...d.business, upiId: event.target.value } }),
+                    'business.upiId',
+                  )
+                }
+              />
+              {upiTrimmed && !upiValid ? (
+                <p className="field-error">Use a valid UPI ID such as yourname@okhdfcbank or 9876543210@ybl.</p>
+              ) : doc.currency !== 'INR' && upiTrimmed ? (
+                <p className="mt-1.5 text-xs text-overdue">Switch currency to INR to generate a UPI payment QR.</p>
+              ) : (
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                  The payment QR on the paper uses this UPI ID and the amount due. To change it on every invoice, save it in
+                  Settings.
+                </p>
+              )}
+              {doc.business.upiQrDataUrl ? (
+                <div className="mt-2.5 flex items-center gap-2.5 rounded-control border border-hairline bg-panel-muted p-2">
+                  <img
+                    src={doc.business.upiQrDataUrl}
+                    alt="Custom UPI QR preview"
+                    className="h-14 w-14 shrink-0 rounded-[4px] border border-hairline bg-white object-contain"
+                    draggable={false}
+                  />
+                  <span className="text-[11px] leading-relaxed text-ink-muted">Printing your uploaded QR image on the paper.</span>
+                </div>
+              ) : qrPayload ? (
+                <div className="mt-2.5 flex items-center gap-2.5 rounded-control border border-hairline bg-panel-muted p-2">
+                  <UpiQr payload={qrPayload} className="h-14 w-14 shrink-0 rounded-[4px] border border-hairline bg-white" label="UPI QR preview" />
+                  <span className="text-[11px] leading-relaxed text-ink-muted">
+                    QR ready for <strong className="font-medium text-ink">{upiTrimmed}</strong>. Prints with the live amount due.
+                  </span>
+                </div>
+              ) : null}
+              <div className="mt-2.5">
+                <UpiQrUploader
+                  compact
+                  value={doc.business.upiQrDataUrl}
+                  onChange={(dataUrl) =>
+                    applyChange((d) => ({ ...d, business: { ...d.business, upiQrDataUrl: dataUrl } }), 'business.upiQrDataUrl')
+                  }
+                />
+              </div>
+            </>
+          );
+        })()}
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <div>
             <label className="label" htmlFor="detail-bank-name">
@@ -498,6 +551,25 @@ function DetailsTab({
             />
           </div>
           <div>
+            <label className="label" htmlFor="detail-account-name">
+              Account holder
+            </label>
+            <input
+              id="detail-account-name"
+              type="text"
+              className="input input-sm"
+              value={doc.business.accountName}
+              maxLength={120}
+              placeholder="Holder name"
+              onChange={(event) =>
+                applyChange(
+                  (d) => ({ ...d, business: { ...d.business, accountName: event.target.value } }),
+                  'business.accountName',
+                )
+              }
+            />
+          </div>
+          <div>
             <label className="label" htmlFor="detail-account-number">
               Account number
             </label>
@@ -512,6 +584,25 @@ function DetailsTab({
                 applyChange(
                   (d) => ({ ...d, business: { ...d.business, accountNumber: event.target.value } }),
                   'business.accountNumber',
+                )
+              }
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="detail-ifsc">
+              IFSC code
+            </label>
+            <input
+              id="detail-ifsc"
+              type="text"
+              className="input input-sm font-mono uppercase"
+              value={doc.business.ifsc}
+              maxLength={20}
+              placeholder="HDFC0000123"
+              onChange={(event) =>
+                applyChange(
+                  (d) => ({ ...d, business: { ...d.business, ifsc: event.target.value.toUpperCase() } }),
+                  'business.ifsc',
                 )
               }
             />
@@ -659,7 +750,31 @@ function DetailsTab({
             />
           </div>
         ) : null}
-        <p className="mt-2 text-xs text-ink-muted">Common GST rates: {GST_RATES.join('%, ')}%</p>
+        <div className="mt-3">
+          <p className="label">Apply GST rate to all items</p>
+          <div className="flex flex-wrap gap-1.5">
+            {GST_RATES.map((rate) => (
+              <button
+                key={rate}
+                type="button"
+                className="chip min-h-8 px-2.5 text-[11px]"
+                onClick={() => {
+                  applyChange(
+                    (d) => ({
+                      ...d,
+                      columns: rate > 0 ? { ...d.columns, tax: true } : d.columns,
+                      items: d.items.map((item) => ({ ...item, taxPercent: rate })),
+                    }),
+                    'items.taxAll',
+                  );
+                  onToast(rate === 0 ? 'Cleared GST from all items.' : `Set ${rate}% GST on all items.`);
+                }}
+              >
+                {rate}%
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="panel-section">

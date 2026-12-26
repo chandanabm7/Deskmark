@@ -90,6 +90,8 @@ export interface BusinessProfile {
   accountNumber: string;
   ifsc: string;
   logoDataUrl: string | null;
+  /** Optional uploaded UPI/merchant QR image (PhonePe, GPay, Paytm, etc.). */
+  upiQrDataUrl?: string | null;
 }
 
 export interface Party {

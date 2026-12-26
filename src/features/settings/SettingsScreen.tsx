@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { Building2, CreditCard, Image as ImageIcon, Loader2, Mail, Monitor, Moon, Palette, Save, Sun } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Building2, CreditCard, Download, Image as ImageIcon, Loader2, Mail, Monitor, Moon, Palette, Save, Sun, Upload } from 'lucide-react';
 import type { AppSettings, BusinessProfile, Currency, DateFormat, Theme } from '@/types/document';
 import { CURRENCIES, DATE_FORMATS, THEMES } from '@/types/document';
-import { businessProfileSchema, appSettingsSchema } from '@/types/schemas';
+import { businessProfileSchema, appSettingsSchema, clientsSchema, documentsSchema } from '@/types/schemas';
 import { INDIAN_STATES } from '@/lib/labels';
+import { buildInvoiceUpiUri, isLikelyUpiId } from '@/lib/upi';
 import { cn } from '@/lib/cn';
 import { useApp } from '@/features/app/AppProvider';
 import { AppShell } from '@/components/app/AppShell';
 import { LogoUploader } from '@/features/templates/parts/LogoUploader';
+import { UpiQr } from '@/features/templates/parts/UpiQr';
+import { UpiQrUploader } from '@/features/templates/parts/UpiQrUploader';
 
 const THEME_ICONS: Record<Theme, typeof Sun> = {
   light: Sun,
@@ -18,10 +21,11 @@ const THEME_ICONS: Record<Theme, typeof Sun> = {
 };
 
 export function SettingsScreen() {
-  const { ready, settings, updateSettings, emailConfigured, setTheme, toast } = useApp();
+  const { ready, documents, clients, settings, updateSettings, importBackup, emailConfigured, setTheme, toast } = useApp();
   const [form, setForm] = useState<AppSettings | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const backupInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (ready && !form) setForm(settings);
@@ -74,6 +78,62 @@ export function SettingsScreen() {
   };
 
   const fieldError = (key: string) => (errors[key] ? <p className="field-error">{errors[key]}</p> : null);
+  const upiTrimmed = business.upiId.trim();
+  const upiValid = upiTrimmed ? isLikelyUpiId(upiTrimmed) : true;
+  const upiPreviewPayload =
+    upiTrimmed && upiValid && !business.upiQrDataUrl
+      ? buildInvoiceUpiUri({
+          upiId: upiTrimmed,
+          payeeName: business.name || 'Business',
+          amountPaise: 0,
+          invoiceNumber: 'TEST',
+        })
+      : null;
+
+  const exportBackup = () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      documents,
+      clients,
+      settings: form,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `invoiceflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast('Backup exported.', { tone: 'success' });
+  };
+
+  const handleImportFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const raw = JSON.parse(text) as { documents?: unknown; clients?: unknown; settings?: unknown };
+      const parsedDocs = documentsSchema.safeParse(raw.documents);
+      const parsedClients = clientsSchema.safeParse(raw.clients);
+      const parsedSettings = appSettingsSchema.safeParse(raw.settings);
+      if (!parsedDocs.success || !parsedClients.success || !parsedSettings.success) {
+        toast('This file is not a valid InvoiceFlow backup.', { tone: 'error' });
+        return;
+      }
+      importBackup({
+        documents: parsedDocs.data,
+        clients: parsedClients.data,
+        settings: parsedSettings.data,
+      });
+      setForm(parsedSettings.data);
+      setErrors({});
+      toast(`Restored ${parsedDocs.data.length} documents and ${parsedClients.data.length} clients.`, { tone: 'success' });
+    } catch {
+      toast('Could not read the backup file. Choose a valid JSON backup.', { tone: 'error' });
+    }
+  };
 
   return (
     <AppShell>
@@ -86,6 +146,11 @@ export function SettingsScreen() {
         </div>
 
         <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>
+          {errors.business ? (
+            <div className="rounded-panel border border-overdue bg-overdue-soft px-4 py-3 text-sm text-overdue" role="alert">
+              {errors.business}
+            </div>
+          ) : null}
           <section className="rounded-panel border border-hairline bg-panel">
             <div className="flex items-center gap-2 border-b border-hairline px-4 py-3">
               <Building2 size={17} strokeWidth={1.5} className="text-ultramarine" aria-hidden />
@@ -191,22 +256,44 @@ export function SettingsScreen() {
             </div>
             <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
               <div className="sm:col-span-2">
-                <label className="label" htmlFor="biz-upi">
-                  UPI ID for your payment QR
-                </label>
-                <input
-                  id="biz-upi"
-                  type="text"
-                  className="input"
-                  value={business.upiId}
-                  maxLength={120}
-                  onChange={(event) => setBusiness('upiId', event.target.value)}
-                  placeholder="acmestudio@okhdfcbank"
-                />
-                <p className="mt-1 text-xs text-ink-muted">
-                  Enter your UPI ID, such as yourname@bank. InvoiceFlow makes the QR code from it and prints it on your
-                  invoices. Saving updates every invoice on this device.
-                </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <div className="min-w-0 flex-1">
+                    <label className="label" htmlFor="biz-upi">
+                      UPI ID for your payment QR
+                    </label>
+                    <input
+                      id="biz-upi"
+                      type="text"
+                      className={cn('input', upiTrimmed && !upiValid && 'border-overdue')}
+                      value={business.upiId}
+                      maxLength={120}
+                      onChange={(event) => setBusiness('upiId', event.target.value)}
+                      placeholder="acmestudio@okhdfcbank"
+                    />
+                    {upiTrimmed && !upiValid ? (
+                      <p className="field-error">Enter a valid UPI ID such as yourname@okhdfcbank or 9876543210@ybl.</p>
+                    ) : (
+                      <p className="mt-1 text-xs text-ink-muted">
+                        Enter your UPI ID, such as yourname@bank. InvoiceFlow makes the QR code from it and prints it on your
+                        invoices. Saving updates every invoice on this device.
+                      </p>
+                    )}
+                  </div>
+                  {business.upiQrDataUrl ? (
+                    <div className="flex shrink-0 flex-col items-center rounded-control border border-hairline bg-white p-2">
+                      <img src={business.upiQrDataUrl} alt="Custom UPI QR preview" className="h-20 w-20 object-contain" draggable={false} />
+                      <span className="mt-1 text-[10px] text-[#475467]">Custom QR</span>
+                    </div>
+                  ) : upiPreviewPayload ? (
+                    <div className="flex shrink-0 flex-col items-center rounded-control border border-hairline bg-white p-2">
+                      <UpiQr payload={upiPreviewPayload} className="h-20 w-20" label="Live UPI QR preview" />
+                      <span className="mt-1 text-[10px] text-[#475467]">Live QR preview</span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <UpiQrUploader value={business.upiQrDataUrl} onChange={(value) => setBusiness('upiQrDataUrl', value)} />
               </div>
               <div>
                 <label className="label" htmlFor="biz-bank">
@@ -400,6 +487,39 @@ export function SettingsScreen() {
                     </p>
                   </>
                 )}
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-panel border border-hairline bg-panel p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-sm font-bold">Backup &amp; restore</h2>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                  Your invoices, clients, and settings live on this device. Export a JSON backup to keep a safe copy or move
+                  to another browser.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <input
+                  ref={backupInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="sr-only"
+                  aria-label="Import backup JSON"
+                  onChange={(event) => {
+                    void handleImportFile(event.target.files?.[0]);
+                    event.target.value = '';
+                  }}
+                />
+                <button type="button" className="btn-secondary btn-sm" onClick={exportBackup}>
+                  <Download size={14} strokeWidth={1.5} aria-hidden />
+                  Export backup
+                </button>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => backupInputRef.current?.click()}>
+                  <Upload size={14} strokeWidth={1.5} aria-hidden />
+                  Import backup
+                </button>
               </div>
             </div>
           </section>

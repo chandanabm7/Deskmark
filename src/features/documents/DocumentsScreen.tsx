@@ -348,7 +348,7 @@ export function DocumentsScreen() {
                   <tbody>
                     {filtered.map((doc) => {
                       const template = getTemplate(doc.templateId);
-                      const due = doc.type === 'quote' ? doc.dueDate : doc.dueDate;
+                      const due = doc.dueDate;
                       return (
                         <tr key={doc.id} className="border-b border-hairline last:border-b-0 hover:bg-panel-muted">
                           <td className="px-4 py-3 align-middle">
@@ -399,7 +399,16 @@ export function DocumentsScreen() {
                     </div>
                     <StatusBadge status={doc.status} />
                   </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                  <dl className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2 text-xs">
+                    <div>
+                      <dt className="text-ink-muted">Amount</dt>
+                      <dd className="mt-0.5 font-semibold tabular-nums text-ink">
+                        {(() => {
+                          const totals = computeTotals(doc);
+                          return formatMoney(doc.status === 'paid' ? totals.totalPaise : totals.balancePaise, doc.currency);
+                        })()}
+                      </dd>
+                    </div>
                     <div>
                       <dt className="text-ink-muted">Issued</dt>
                       <dd className="mt-0.5 font-medium">{formatDate(doc.issueDate, doc.dateFormat)}</dd>

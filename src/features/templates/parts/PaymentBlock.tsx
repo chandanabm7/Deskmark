@@ -2,7 +2,7 @@ import type { InvoiceDoc } from '@/types/document';
 import type { DocumentTotals } from '@/lib/totals';
 import type { TemplateConfig } from '@/types/template';
 import { formatMoneyShort } from '@/lib/money';
-import { buildInvoiceUpiUri } from '@/lib/upi';
+import { buildInvoiceUpiUri, isLikelyUpiId } from '@/lib/upi';
 import type { DocChangeHandler } from '../editTypes';
 import { Field } from './Field';
 import { LabelText } from './LabelText';
@@ -23,7 +23,12 @@ type BankField = 'upiId' | 'bankName' | 'accountName' | 'accountNumber' | 'ifsc'
 export function PaymentBlock({ doc, template, totals, editable, onChange, className }: PaymentBlockProps) {
   const b = doc.business;
   const canEdit = editable && Boolean(onChange);
-  const showUpi = canEdit || Boolean(b.upiId.trim());
+  const customQr = b.upiQrDataUrl ?? null;
+  const upiTrimmed = b.upiId.trim();
+  const hasUpi = Boolean(upiTrimmed);
+  const validUpi = hasUpi && isLikelyUpiId(upiTrimmed);
+  const isInr = doc.currency === 'INR';
+  const showUpi = canEdit || hasUpi || Boolean(customQr);
   const bankRows: Array<{ field: BankField; label: string; placeholder: string; value: string; max: number }> = [
     { field: 'bankName', label: 'Bank', placeholder: 'Bank name', value: b.bankName, max: 120 },
     { field: 'accountName', label: 'Account name', placeholder: 'Account holder name', value: b.accountName, max: 120 },
@@ -35,12 +40,11 @@ export function PaymentBlock({ doc, template, totals, editable, onChange, classN
   if (!showUpi && !showBank) return null;
 
   const payable = doc.status === 'paid' ? totals.totalPaise : totals.balancePaise;
-  const hasUpi = Boolean(b.upiId.trim());
-  const showQr = template.supports.upiQr && (hasUpi || canEdit);
+  const showQr = template.supports.upiQr && (Boolean(customQr) || (hasUpi && isInr) || canEdit);
   const qrPayload =
-    hasUpi && showQr
+    !customQr && validUpi && isInr && showQr
       ? buildInvoiceUpiUri({
-          upiId: b.upiId,
+          upiId: upiTrimmed,
           payeeName: b.name || 'Business',
           amountPaise: payable,
           invoiceNumber: doc.number,
@@ -57,11 +61,30 @@ export function PaymentBlock({ doc, template, totals, editable, onChange, classN
       <div className="if-payment-body">
         {showQr ? (
           <div className="if-qr">
-            {qrPayload ? (
+            {customQr ? (
+              <>
+                <img
+                  src={customQr}
+                  alt={`UPI QR to pay ${formatMoneyShort(payable, doc.currency)}`}
+                  className="if-qr-svg"
+                  style={{ objectFit: 'contain' }}
+                  draggable={false}
+                />
+                <span className="if-qr-caption">
+                  {payable > 0 ? `Scan · ${formatMoneyShort(payable, doc.currency)}` : 'Scan to pay'}
+                </span>
+              </>
+            ) : qrPayload ? (
               <>
                 <UpiQr payload={qrPayload} className="if-qr-svg" label={`UPI QR to pay ${formatMoneyShort(payable, doc.currency)}`} />
-                <span className="if-qr-caption">Scan to pay</span>
+                <span className="if-qr-caption">
+                  {payable > 0 ? `Scan · ${formatMoneyShort(payable, doc.currency)}` : 'Scan to pay'}
+                </span>
               </>
+            ) : !isInr && hasUpi ? (
+              <span className="if-qr-empty">UPI QR works for INR invoices.</span>
+            ) : hasUpi && !validUpi ? (
+              <span className="if-qr-empty">Check UPI ID format (name@bank).</span>
             ) : (
               <span className="if-qr-empty">Add a UPI ID to create the QR code.</span>
             )}

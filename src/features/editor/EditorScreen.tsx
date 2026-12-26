@@ -6,14 +6,17 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Check,
+  CheckCircle2,
+  Copy,
   Download,
   FilePlus2,
   Loader2,
   Mail,
+  MessageCircle,
   PanelLeft,
   PanelRight,
+  Printer,
   Redo2,
-  RotateCcw,
   Settings as SettingsIcon,
   Undo2,
   X,
@@ -21,7 +24,8 @@ import {
 import type { DocType, InvoiceDoc } from '@/types/document';
 import { PAGE_DIMENSIONS, paginateDocument } from '@/lib/pagination';
 import { loadActiveDocumentId } from '@/lib/storage';
-import { appendHistory, applyTemplateSwitch, changeDocumentType } from '@/lib/document';
+import { appendHistory, applyTemplateSwitch, changeDocumentType, markPaid } from '@/lib/document';
+import { buildInvoiceShareText, buildWhatsAppUrl } from '@/lib/share';
 import { cn } from '@/lib/cn';
 import { useApp } from '@/features/app/AppProvider';
 import { AppShell } from '@/components/app/AppShell';
@@ -235,6 +239,37 @@ function EditorWorkspace({ initialDoc }: { initialDoc: InvoiceDoc }) {
     router.push(`/editor/${invoice.id}`);
   };
 
+  const handleCopySummary = async () => {
+    const text = buildInvoiceShareText(doc);
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Invoice summary copied to clipboard.', { tone: 'success' });
+    } catch {
+      toast('Could not copy automatically. Select the text on the paper.', { tone: 'error' });
+    }
+  };
+
+  const handleWhatsApp = () => {
+    const url = buildWhatsAppUrl(doc);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const togglePaid = () => {
+    if (doc.type !== 'invoice') return;
+    applyChange((current) => {
+      const now = new Date().toISOString();
+      if (current.status === 'paid') {
+        return appendHistory({ ...current, status: 'sent', paidAt: null }, 'Marked unpaid', now);
+      }
+      return markPaid(current, now);
+    });
+    toast(doc.status === 'paid' ? 'Paid stamp removed.' : `${doc.number} marked paid.`, { tone: 'success' });
+  };
+
   const onCanvasFocus = (event: React.FocusEvent<HTMLDivElement>) => {
     if (typeof window === 'undefined' || window.innerWidth >= 768) return;
     const target = event.target as HTMLElement;
@@ -275,7 +310,50 @@ function EditorWorkspace({ initialDoc }: { initialDoc: InvoiceDoc }) {
   );
 
   const headerActions = (
-    <div className="hidden items-center gap-2 md:flex">
+    <div className="hidden items-center gap-1.5 md:flex">
+      {doc.type === 'invoice' ? (
+        <button
+          type="button"
+          className={cn(
+            'btn-sm min-h-9 rounded-control border px-2.5 text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-fast',
+            doc.status === 'paid'
+              ? 'border-paid bg-paid-soft text-paid hover:opacity-90'
+              : 'border-hairline bg-panel text-ink-muted hover:border-ink hover:text-ink',
+          )}
+          onClick={togglePaid}
+          title={doc.status === 'paid' ? 'Click to mark unpaid' : 'Mark invoice as paid'}
+        >
+          <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden />
+          {doc.status === 'paid' ? 'Paid' : 'Mark paid'}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="icon-btn h-9 w-9"
+        onClick={() => void handleCopySummary()}
+        aria-label="Copy invoice summary"
+        title="Copy summary for WhatsApp / SMS"
+      >
+        <Copy size={15} strokeWidth={1.5} aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="icon-btn h-9 w-9"
+        onClick={handleWhatsApp}
+        aria-label="Share on WhatsApp"
+        title="Share on WhatsApp"
+      >
+        <MessageCircle size={15} strokeWidth={1.5} aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="icon-btn h-9 w-9"
+        onClick={handlePrint}
+        aria-label="Print invoice"
+        title="Print or save as PDF"
+      >
+        <Printer size={15} strokeWidth={1.5} aria-hidden />
+      </button>
       {downloadButton(false)}
       {emailConfigured ? emailButton(false) : null}
     </div>
@@ -371,7 +449,7 @@ function EditorWorkspace({ initialDoc }: { initialDoc: InvoiceDoc }) {
             <span className="tabular-nums">{Math.round(scale * 100)}%</span>
             <span aria-hidden>·</span>
             <span>
-              1 of {pagination.pageCount} {pagination.pageCount === 1 ? 'page' : 'pages'}
+              {pagination.pageCount} {pagination.pageCount === 1 ? 'page' : 'pages'}
             </span>
           </span>
 

@@ -9,9 +9,13 @@ export interface UpiLinkInput {
 export function buildUpiUri({ upiId, payeeName, amountPaise, note }: UpiLinkInput): string {
   const pa = encodeURIComponent(upiId.trim());
   const pn = encodeURIComponent(payeeName.trim());
-  const am = (Math.max(0, Math.round(amountPaise)) / 100).toFixed(2);
+  const rounded = Math.max(0, Math.round(amountPaise));
   const tn = encodeURIComponent(note.trim());
-  return `upi://pay?pa=${pa}&pn=${pn}&am=${am}&tn=${tn}`;
+  if (rounded > 0) {
+    const am = (rounded / 100).toFixed(2);
+    return `upi://pay?pa=${pa}&pn=${pn}&am=${am}&tn=${tn}`;
+  }
+  return `upi://pay?pa=${pa}&pn=${pn}&tn=${tn}`;
 }
 
 export function buildInvoiceUpiUri(input: Omit<UpiLinkInput, 'note'> & { invoiceNumber: string }): string {
@@ -24,5 +28,5 @@ export function buildInvoiceUpiUri(input: Omit<UpiLinkInput, 'note'> & { invoice
 }
 
 export function isLikelyUpiId(value: string): boolean {
-  return /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(value.trim());
+  return /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9]{2,64}$/.test(value.trim());
 }

@@ -88,6 +88,7 @@ export const businessProfileSchema: z.ZodType<BusinessProfile> = z
     accountNumber: z.string().max(40),
     ifsc: z.string().max(20),
     logoDataUrl: nullableImage,
+    upiQrDataUrl: nullableImage.optional(),
   })
   .strict();
 

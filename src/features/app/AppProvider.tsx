@@ -72,6 +72,7 @@ interface AppContextValue {
   saveClientRecord: (client: Client) => void;
   removeClientRecord: (id: string) => void;
   updateSettings: (next: AppSettings) => void;
+  importBackup: (data: { documents: InvoiceDoc[]; clients: Client[]; settings: AppSettings }) => void;
   setActiveDocument: (id: string) => void;
   getDocument: (id: string) => InvoiceDoc | null;
 }
@@ -290,10 +291,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Business details are shared by every document, so a new UPI ID or logo
       // in Settings must also reach invoices that already exist.
       if (docsRef.current.length > 0) {
+        const nowIso = new Date().toISOString();
         persistDocs(
           docsRef.current.map((doc) => ({
             ...doc,
             business: { ...next.business },
+            updatedAt: nowIso,
           })),
         );
       }
@@ -310,6 +313,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveSettings(next);
     applyTheme(theme);
   }, []);
+
+  const importBackup = useCallback(
+    (data: { documents: InvoiceDoc[]; clients: Client[]; settings: AppSettings }) => {
+      const reconciled = reconcileStatuses(data.documents, todayIso());
+      docsRef.current = reconciled;
+      clientsRef.current = data.clients;
+      settingsRef.current = data.settings;
+      setDocuments(reconciled);
+      setClients(data.clients);
+      setSettings(data.settings);
+      saveDocuments(reconciled);
+      saveClients(data.clients);
+      saveSettings(data.settings);
+      if (reconciled[0]) saveActiveDocumentId(reconciled[0].id);
+      applyTheme(data.settings.theme);
+    },
+    [],
+  );
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -332,6 +353,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveClientRecord,
       removeClientRecord,
       updateSettings,
+      importBackup,
       setActiveDocument,
       getDocument,
     }),
@@ -355,6 +377,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveClientRecord,
       removeClientRecord,
       updateSettings,
+      importBackup,
       setActiveDocument,
       getDocument,
     ],
