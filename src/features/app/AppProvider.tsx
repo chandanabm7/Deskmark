@@ -14,13 +14,10 @@ import type { AppSettings, Client, DocType, InvoiceDoc, Theme } from '@/types/do
 import {
   loadActiveDocumentId,
   saveActiveDocumentId,
-  saveClient,
-  deleteClient as removeStoredClient,
   saveClients,
   saveDocument,
   saveDocuments,
   saveSettings,
-  deleteDocument as removeStoredDocument,
   initializeStorage,
   STORAGE_KEYS,
 } from '@/lib/storage';
@@ -168,11 +165,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const persistDocs = useCallback((next: InvoiceDoc[]) => {
-    docsRef.current = next;
-    setDocuments(next);
-    saveDocuments(next);
-  }, []);
+  const warnSaveFailed = useCallback(() => {
+    toast('Could not save to this browser. Storage may be full. Export a backup now.', { tone: 'error' });
+  }, [toast]);
+
+  const persistDocs = useCallback(
+    (next: InvoiceDoc[]) => {
+      docsRef.current = next;
+      setDocuments(next);
+      if (!saveDocuments(next)) warnSaveFailed();
+    },
+    [warnSaveFailed],
+  );
 
   const updateDocument = useCallback(
     (doc: InvoiceDoc, options: { touch?: boolean } = {}) => {
@@ -181,11 +185,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const next = exists
         ? docsRef.current.map((item) => (item.id === stamped.id ? stamped : item))
         : [stamped, ...docsRef.current];
-      docsRef.current = next;
-      setDocuments(next);
-      saveDocument(stamped);
+      persistDocs(next);
     },
-    [],
+    [persistDocs],
   );
 
   const getDocument = useCallback((id: string) => {
@@ -218,21 +220,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [updateDocument],
   );
 
-  const deleteDocument = useCallback((id: string) => {
-    const removed = removeStoredDocument(id);
-    if (!removed) return null;
-    const next = docsRef.current.filter((item) => item.id !== id);
-    docsRef.current = next;
-    setDocuments(next);
-    return removed;
-  }, []);
+  const deleteDocument = useCallback(
+    (id: string) => {
+      const removed = docsRef.current.find((item) => item.id === id) ?? null;
+      if (!removed) return null;
+      persistDocs(docsRef.current.filter((item) => item.id !== id));
+      return removed;
+    },
+    [persistDocs],
+  );
 
-  const restoreDocument = useCallback((doc: InvoiceDoc) => {
-    saveDocument(doc);
-    const next = [doc, ...docsRef.current.filter((item) => item.id !== doc.id)];
-    docsRef.current = next;
-    setDocuments(next);
-  }, []);
+  const restoreDocument = useCallback(
+    (doc: InvoiceDoc) => {
+      if (!saveDocument(doc)) warnSaveFailed();
+      const next = [doc, ...docsRef.current.filter((item) => item.id !== doc.id)];
+      docsRef.current = next;
+      setDocuments(next);
+    },
+    [warnSaveFailed],
+  );
 
   const duplicateDocument = useCallback((id: string) => {
     const source = docsRef.current.find((item) => item.id === id);
@@ -263,56 +269,70 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [updateDocument],
   );
 
-  const saveClientRecord = useCallback((client: Client) => {
-    const existing = clientsRef.current.some((item) => item.id === client.id);
-    const next = existing
-      ? clientsRef.current.map((item) => (item.id === client.id ? client : item))
-      : [client, ...clientsRef.current];
-    clientsRef.current = next;
-    setClients(next);
-    saveClients(next);
-    saveClient(client);
-  }, []);
+  const persistClients = useCallback(
+    (next: Client[]) => {
+      clientsRef.current = next;
+      setClients(next);
+      if (!saveClients(next)) warnSaveFailed();
+    },
+    [warnSaveFailed],
+  );
 
-  const removeClientRecord = useCallback((id: string) => {
-    const next = clientsRef.current.filter((item) => item.id !== id);
-    clientsRef.current = next;
-    setClients(next);
-    saveClients(next);
-    removeStoredClient(id);
-  }, []);
+  const saveClientRecord = useCallback(
+    (client: Client) => {
+      const existing = clientsRef.current.some((item) => item.id === client.id);
+      const next = existing
+        ? clientsRef.current.map((item) => (item.id === client.id ? client : item))
+        : [client, ...clientsRef.current];
+      persistClients(next);
+    },
+    [persistClients],
+  );
+
+  const removeClientRecord = useCallback(
+    (id: string) => {
+      persistClients(clientsRef.current.filter((item) => item.id !== id));
+    },
+    [persistClients],
+  );
 
   const updateSettings = useCallback(
     (next: AppSettings) => {
       settingsRef.current = next;
       setSettings(next);
-      saveSettings(next);
+      if (!saveSettings(next)) warnSaveFailed();
       applyTheme(next.theme);
       // Business details are shared by every document, so a new UPI ID or logo
-      // in Settings must also reach invoices that already exist.
-      if (docsRef.current.length > 0) {
+      // in Settings must also reach invoices that already exist. Documents that
+      // already match the new profile are left alone, so their edit time stays.
+      const businessJson = JSON.stringify(next.business);
+      const needsSync = docsRef.current.some((doc) => JSON.stringify(doc.business) !== businessJson);
+      if (needsSync) {
         const nowIso = new Date().toISOString();
         persistDocs(
-          docsRef.current.map((doc) => ({
-            ...doc,
-            business: { ...next.business },
-            updatedAt: nowIso,
-          })),
+          docsRef.current.map((doc) =>
+            JSON.stringify(doc.business) === businessJson
+              ? doc
+              : { ...doc, business: { ...next.business }, updatedAt: nowIso },
+          ),
         );
       }
     },
-    [persistDocs],
+    [persistDocs, warnSaveFailed],
   );
 
-  const setTheme = useCallback((theme: Theme) => {
-    const current = settingsRef.current;
-    if (!current) return;
-    const next = { ...current, theme };
-    settingsRef.current = next;
-    setSettings(next);
-    saveSettings(next);
-    applyTheme(theme);
-  }, []);
+  const setTheme = useCallback(
+    (theme: Theme) => {
+      const current = settingsRef.current;
+      if (!current) return;
+      const next = { ...current, theme };
+      settingsRef.current = next;
+      setSettings(next);
+      if (!saveSettings(next)) warnSaveFailed();
+      applyTheme(theme);
+    },
+    [warnSaveFailed],
+  );
 
   const importBackup = useCallback(
     (data: { documents: InvoiceDoc[]; clients: Client[]; settings: AppSettings }) => {
@@ -323,13 +343,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setDocuments(reconciled);
       setClients(data.clients);
       setSettings(data.settings);
-      saveDocuments(reconciled);
-      saveClients(data.clients);
-      saveSettings(data.settings);
+      const saved = [
+        saveDocuments(reconciled),
+        saveClients(data.clients),
+        saveSettings(data.settings),
+      ];
+      if (saved.includes(false)) warnSaveFailed();
       if (reconciled[0]) saveActiveDocumentId(reconciled[0].id);
       applyTheme(data.settings.theme);
     },
-    [],
+    [warnSaveFailed],
   );
 
   const value = useMemo<AppContextValue>(

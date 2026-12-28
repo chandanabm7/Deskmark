@@ -250,7 +250,7 @@ export function InvoiceEmail(props: InvoiceEmailProps) {
                 </tbody>
               </table>
               <Text style={{ ...styles.small, marginTop: '12px' }}>
-                The full {doc.type === 'quote' ? 'quotation' : 'invoice'} PDF is attached as {doc.number}.pdf.
+                The full {doc.type === 'quote' ? 'quotation' : 'invoice'} PDF is attached as {props.attachmentName}.
               </Text>
             </Section>
           ) : null}

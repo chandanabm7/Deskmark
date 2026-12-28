@@ -4,7 +4,8 @@ import { createDefaultSettings, createSeedDocuments } from '@/lib/seed';
 import { createDraftDocument } from '@/lib/document';
 import { getTemplate } from '@/features/templates/registry';
 import { buildEmailProps, buildEmailText, defaultEmailMessage, defaultEmailSubject } from './buildEmail';
-import { MemoryRateLimiter } from './rateLimit';
+import { MemoryRateLimiter } from '@/lib/rateLimit';
+import { pdfFileName } from '@/lib/pdfFileName';
 
 function invoice() {
   const docs = createSeedDocuments(new Date('2026-12-22T10:00:00.000Z'));
@@ -101,6 +102,23 @@ describe('rate limiter', () => {
     expect(limiter.check('a', now).ok).toBe(true);
     expect(limiter.check('b', now + 2).ok).toBe(true);
     expect(limiter.check('c', now + 4).reason).toBe('daily_cap');
+  });
+
+  it('reports the wait time and allows a new try after the window', () => {
+    const limiter = new MemoryRateLimiter({ windowMs: 1000, maxPerWindow: 1, dailyCap: 10 });
+    const now = Date.parse('2026-12-22T10:00:00.000Z');
+    expect(limiter.check('1.2.3.4', now).ok).toBe(true);
+    const blocked = limiter.check('1.2.3.4', now + 250);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.retryAfterSeconds).toBe(1);
+    expect(limiter.check('1.2.3.4', now + 1001).ok).toBe(true);
+  });
+});
+
+describe('pdf file name', () => {
+  it('keeps a safe attachment name that matches the email text', () => {
+    expect(pdfFileName({ number: 'INV/2026 01' })).toBe('INV-2026-01.pdf');
+    expect(pdfFileName({ number: '///' })).toBe('invoice.pdf');
   });
 });
 

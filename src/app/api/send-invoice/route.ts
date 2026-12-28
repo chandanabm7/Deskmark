@@ -10,7 +10,7 @@ import { renderInvoicePdf, MAX_PDF_BYTES, pdfFileName } from '@/features/pdf/ren
 import { InvoiceEmail } from '@/features/email/InvoiceEmail';
 import { buildEmailPaymentUri, buildEmailProps, buildEmailText } from '@/features/email/buildEmail';
 import { verifyTurnstileToken } from '@/features/email/turnstile';
-import { MemoryRateLimiter } from '@/features/email/rateLimit';
+import { MemoryRateLimiter } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -18,21 +18,29 @@ export const dynamic = 'force-dynamic';
 
 const limiter = new MemoryRateLimiter({ windowMs: 10 * 60 * 1000, maxPerWindow: 8, dailyCap: 200 });
 
-function fail(code: EmailSendFailure['code'], error: string, status: number, retryable = false) {
+function fail(
+  code: EmailSendFailure['code'],
+  error: string,
+  status: number,
+  retryable = false,
+  headers: Record<string, string> = {},
+) {
   const body: EmailSendFailure = { ok: false, code, error, retryable };
-  return jsonResponse(body, status);
+  return jsonResponse(body, status, headers);
 }
 
+const EMAIL_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif']);
+
+/** Inline email images must be raster images. SVG can carry script, so it is not attached. */
 function parseDataImage(dataUrl: string): { buffer: Buffer; contentType: string; extension: string } | null {
   const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl);
   if (!match || !match[1] || !match[2]) return null;
   const contentType = match[1].toLowerCase();
+  if (!EMAIL_IMAGE_TYPES.has(contentType)) return null;
   const extension =
     contentType === 'image/jpeg' || contentType === 'image/jpg'
       ? 'jpg'
-      : contentType === 'image/svg+xml'
-        ? 'svg'
-        : contentType.split('/')[1] || 'png';
+      : contentType.split('/')[1] || 'png';
   try {
     return { buffer: Buffer.from(match[2], 'base64'), contentType, extension };
   } catch {
@@ -58,7 +66,9 @@ export async function POST(request: NextRequest) {
     if (limit.reason === 'daily_cap') {
       return fail('daily_cap', 'The daily email limit is reached. Try again tomorrow.', 429);
     }
-    return fail('rate_limit', 'Too many email requests. Wait a few minutes and try again.', 429, true);
+    return fail('rate_limit', 'Too many email requests. Wait a few minutes and try again.', 429, true, {
+      'Retry-After': String(limit.retryAfterSeconds ?? 60),
+    });
   }
 
   let body: unknown;

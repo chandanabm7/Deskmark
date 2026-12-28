@@ -1,9 +1,5 @@
 import type { InvoiceDoc } from '@/types/document';
-
-export function pdfFileName(doc: Pick<InvoiceDoc, 'number'>): string {
-  const safe = doc.number.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'invoice';
-  return `${safe}.pdf`;
-}
+import { pdfFileName } from '@/lib/pdfFileName';
 
 /** Ask the server for the pixel-matched PDF and save it through a temporary link. */
 export async function downloadInvoicePdf(doc: InvoiceDoc): Promise<{ ok: boolean; error?: string }> {
@@ -31,3 +27,5 @@ export async function downloadInvoicePdf(doc: InvoiceDoc): Promise<{ ok: boolean
     return { ok: false, error: 'The PDF could not be downloaded. Check your connection and try again.' };
   }
 }
+
+export { pdfFileName };

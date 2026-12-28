@@ -9,6 +9,7 @@ export async function verifyTurnstileToken(token: string, remoteIp: string): Pro
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),
       cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return false;
     const body = (await response.json()) as { success?: boolean };

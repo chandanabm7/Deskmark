@@ -2,6 +2,19 @@
 
 This log records confirmed fixes in InvoiceFlow. Each entry is dated and tied to a real change in the code.
 
+## December 28, 2026 — Server limits, save failures and small logic gaps
+
+- `/api/pdf` started headless Chromium for every request with no limit. One IP could now start many renders. The route now allows 30 PDFs per IP in 10 minutes per warm instance and returns 429 with `Retry-After`.
+- The email route returned 429 without a `Retry-After` header. It now sends the wait time.
+- The in-memory rate limiter kept every IP key for the life of the instance. It now removes keys with no hits in the current window and keeps the map under 5000 keys.
+- The Turnstile check had no time limit. A slow Cloudflare response could hold the send request until the function timed out. The check now stops after 8 seconds and counts as failed.
+- The email logo attachment accepted SVG data URLs. SVG can carry script, so the route now attaches only PNG, JPG, WebP and GIF images.
+- The email text and HTML said the PDF was attached as `{number}.pdf`, but the real attachment name is cleaned by `pdfFileName`. Both now use the same shared `pdfFileName` helper.
+- Saving Settings synced the business profile into every document and changed every `updatedAt`, even when the business profile did not change. Only documents whose business profile differs are updated now.
+- A failed browser save (for example when storage is full) gave no warning. The app now shows an error toast when saving documents, clients or settings fails, and it no longer writes each client or document twice.
+- Removed a dead `template` variable in the PDF renderer.
+- Added 2 tests (38 in total) for the rate limiter wait time and the shared PDF file name.
+
 ## December 27, 2026 — Documentation out of date
 
 - The README described only the auto-generated UPI QR, six test files and 31 tests. The app also accepts an uploaded UPI or merchant QR image, has share and backup actions, and now has 7 test files and 36 tests.

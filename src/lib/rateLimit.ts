@@ -16,9 +16,19 @@ export class MemoryRateLimiter {
   private dailyCount = 0;
   private dailyKey = '';
   private options: RateLimitOptions;
+  private readonly maxKeys = 5000;
 
   constructor(options: RateLimitOptions) {
     this.options = options;
+  }
+
+  /** Drop IP keys with no hits left in the current window, so memory does not grow for ever. */
+  private prune(now: number): void {
+    const windowStart = now - this.options.windowMs;
+    for (const [key, times] of this.hits) {
+      const latest = times[times.length - 1];
+      if (latest === undefined || latest <= windowStart) this.hits.delete(key);
+    }
   }
 
   check(key: string, now: number): RateLimitResult {
@@ -27,6 +37,7 @@ export class MemoryRateLimiter {
       this.dailyKey = dayKey;
       this.dailyCount = 0;
     }
+    if (this.hits.size >= this.maxKeys) this.prune(now);
     if (this.dailyCount >= this.options.dailyCap) {
       return { ok: false, reason: 'daily_cap' };
     }
@@ -34,6 +45,7 @@ export class MemoryRateLimiter {
     const existing = (this.hits.get(key) ?? []).filter((time) => time > windowStart);
     if (existing.length >= this.options.maxPerWindow) {
       const oldest = existing[0] ?? now;
+      this.hits.set(key, existing);
       return {
         ok: false,
         reason: 'rate_limit',

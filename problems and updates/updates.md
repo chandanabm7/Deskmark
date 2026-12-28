@@ -2,6 +2,18 @@
 
 This file lists the major features and improvements added to InvoiceFlow. The matching problems are in [problems.md](problems.md).
 
+## December 28, 2026 — Non-UI improvements
+
+- `/api/pdf` now limits renders to 30 per IP in 10 minutes per warm instance and returns 429 with `Retry-After`.
+- `/api/send-invoice` returns `Retry-After` on a 429 response. The shared rate limiter now removes stale IP keys.
+- The Turnstile check now stops after 8 seconds.
+- Email logo attachments now accept only PNG, JPG, WebP and GIF. SVG data URLs are skipped.
+- The email subject text and the attachment now use the same PDF file name.
+- Saving Settings updates only documents whose business profile changed, so other documents keep their edit time.
+- A failed browser save now shows an error toast. Client and document saves now write once.
+- Moved the rate limiter to `src/lib/rateLimit.ts` and the PDF file name to `src/lib/pdfFileName.ts`.
+- Added 2 unit tests, for 38 tests in 7 files. Updated the README and `ARCHITECTURE.md` to match.
+
 ## December 27, 2026 — Documentation accuracy pass
 
 - The README now describes the custom UPI QR image, copy summary and WhatsApp share, backup export and import, GST rate chips, and the phone document amount cell.

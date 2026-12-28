@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { pdfRequestSchema } from '@/types/schemas';
-import { jsonResponse } from '@/lib/http';
+import { clientIp, jsonResponse } from '@/lib/http';
+import { MemoryRateLimiter } from '@/lib/rateLimit';
 import { pdfFileName, renderInvoicePdf } from '@/features/pdf/renderPdf';
 import { MAX_PDF_BYTES } from '@/features/pdf/renderPdf';
 
@@ -8,7 +9,18 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
+// Headless Chromium is costly, so one IP cannot start unlimited renders.
+const limiter = new MemoryRateLimiter({ windowMs: 10 * 60 * 1000, maxPerWindow: 30, dailyCap: 2000 });
+
 export async function POST(request: NextRequest) {
+  const limit = limiter.check(clientIp(request), Date.now());
+  if (!limit.ok) {
+    return jsonResponse(
+      { error: 'Too many PDF requests. Wait a few minutes and try again.' },
+      429,
+      { 'Retry-After': String(limit.retryAfterSeconds ?? 600) },
+    );
+  }
   let body: unknown;
   try {
     body = await request.json();

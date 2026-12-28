@@ -4,6 +4,7 @@ import { computeTotals } from '@/lib/totals';
 import { formatDateShort, todayIso } from '@/lib/dates';
 import { formatMoney, formatMoneyShort, formatNumber, formatQuantity } from '@/lib/money';
 import { buildInvoiceUpiUri } from '@/lib/upi';
+import { pdfFileName } from '@/lib/pdfFileName';
 
 export interface EmailSummaryLine {
   description: string;
@@ -32,6 +33,7 @@ export interface InvoiceEmailProps {
   taxRows: Array<{ label: string; value: string }>;
   showBreakup: boolean;
   bankRows: Array<{ label: string; value: string }>;
+  attachmentName: string;
 }
 
 export function emailBalancePaise(doc: InvoiceDoc, totals: DocumentTotals): number {
@@ -84,8 +86,8 @@ export function buildEmailProps(
   const currency = doc.currency;
   const reminder = options.reminder;
   const balance = emailBalancePaise(doc, totals);
-  const summaryLines: EmailSummaryLine[] = doc.items.slice(0, 5).map((item) => {
-    const line = totals.lines[doc.items.indexOf(item)];
+  const summaryLines: EmailSummaryLine[] = doc.items.slice(0, 5).map((item, index) => {
+    const line = totals.lines[index];
     return {
       description: item.description.trim() || 'Item',
       quantity: formatQuantity(item.quantity),
@@ -150,6 +152,7 @@ export function buildEmailProps(
     taxRows,
     showBreakup: totals.hasDiscount || totals.hasTax,
     bankRows,
+    attachmentName: pdfFileName(doc),
   };
 }
 
@@ -188,7 +191,7 @@ export function buildEmailText(props: InvoiceEmailProps): string {
   lines.push(`${props.amountLabel}: ${props.amountText}`);
   if (totals.advancePaise > 0) lines.push(`Advance received: -${formatMoney(totals.advancePaise, doc.currency)}`);
   lines.push('');
-  lines.push(`The full PDF is attached as ${doc.number}.pdf.`);
+  lines.push(`The full PDF is attached as ${props.attachmentName}.`);
   if (doc.business.upiId.trim()) lines.push(`UPI ID: ${doc.business.upiId.trim()}`);
   for (const row of props.bankRows) lines.push(`${row.label}: ${row.value}`);
   lines.push('');

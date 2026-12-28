@@ -53,8 +53,7 @@ src/
       InvoiceEmail.tsx         React Email component
       EmailDialog.tsx          Send dialog with live preview
       TurnstileWidget.tsx      Human check
-      rateLimit.ts             In-memory limiter
-      turnstile.ts             Server token check
+      turnstile.ts             Server token check with an 8 second timeout
     documents/
       DocumentsScreen.tsx      Documents table, summary, actions
     clients/
@@ -79,6 +78,8 @@ src/
     ids.ts                     ID generator
     cn.ts                      Class name merge helper
     http.ts                    JSON responses and client IP
+    rateLimit.ts               In-memory limiter for PDF and email routes
+    pdfFileName.ts             Safe PDF file name shared by server and client
   types/                       Shared TypeScript types and zod schemas
 public/                        icon.svg, PNG icons, og.png, manifest, bundled fonts
 scripts/                       Font fetch and brand asset builders

@@ -210,7 +210,7 @@ npm run build
 npm test
 ```
 
-`npm run build` runs the production build and TypeScript checks. Unit tests use Vitest. Tests sit next to the code they cover. There are 7 test files and 36 tests: totals and GST, pagination, document actions, UPI links, share text, email builders and the template registry. The `test:e2e` script is in `package.json`, but no Playwright specs are checked in yet.
+`npm run build` runs the production build and TypeScript checks. Unit tests use Vitest. Tests sit next to the code they cover. There are 7 test files and 38 tests: totals and GST, pagination, document actions, UPI links, share text, email builders, the rate limiter, the PDF file name and the template registry. The `test:e2e` script is in `package.json`, but no Playwright specs are checked in yet.
 
 ## Where data is stored
 
@@ -244,7 +244,7 @@ When the email keys are missing, **Email now** is hidden and Settings shows "Set
 
 `/api/pdf` and `/api/send-invoice` render the same `InvoiceDocument` and stylesheet as the screen in headless Chromium (`puppeteer-core` with `@sparticuz/chromium` on Vercel). Fonts are bundled in `public/fonts` and inlined into the PDF HTML, so Chromium never fetches a font over the network. `next.config.ts` includes the Chromium binary directory and font files in the serverless output trace for both routes.
 
-The route uses `runtime = 'nodejs'` and `maxDuration = 60`. The PDF is capped at 4 MB and the request body is validated with zod.
+The route uses `runtime = 'nodejs'` and `maxDuration = 60`. The PDF is capped at 4 MB and the request body is validated with zod. The route limits renders to 30 per IP in 10 minutes per warm instance and returns 429 with a `Retry-After` header when the limit is hit.
 
 On a local machine, set `CHROME_EXECUTABLE_PATH` if Chrome is not in a standard location. On Vercel, `@sparticuz/chromium` provides the binary.
 
@@ -263,10 +263,11 @@ Server rules in `/api/send-invoice`:
 
 - Validates the whole request with zod. One To address and at most one CC.
 - Verifies the Turnstile token.
-- Rate limits by IP (8 sends per 10 minutes per warm instance) and caps sends per day.
+- Rate limits by IP (8 sends per 10 minutes per warm instance) and caps sends per day. A 429 response includes a `Retry-After` header.
 - Builds the HTML, plain-text body and attachments on the server from the invoice data. Client-supplied HTML is never used.
 - Sends from `Business name <MAIL_FROM_ADDRESS>` with Reply-To set to the business email.
-- Embeds the logo and payment QR as inline CID attachments, not data URLs.
+- Embeds the logo and payment QR as inline CID attachments, not data URLs. Only PNG, JPG, WebP and GIF logos are attached; SVG is skipped.
+- Stops the Turnstile check after 8 seconds and treats a timeout as a failed check.
 - Caps the PDF at 4 MB.
 - Does not log email addresses, message text or invoice content.
 - In-memory limits are best effort because serverless instances do not share memory. Use a shared store if you need a strict global cap.
@@ -311,7 +312,7 @@ Read the [Security policy](SECURITY.md) for reporting and the security design.
 - **Email needs live keys.** The unit tests cover the email builders and plain-text output. Live delivery through Resend and Turnstile was not tested in this repository; verify one send after you add real keys.
 - **Resend sandbox.** Unverified Resend accounts can send only to their own signup address.
 - **PDF memory.** Headless Chromium needs enough memory and time on the Vercel plan. A low limit returns an error; editing and printing still work.
-- **Rate limits are per instance.** The in-memory limiter in `/api/send-invoice` is best effort across serverless instances.
+- **Rate limits are per instance.** The in-memory limiter in `/api/pdf` and `/api/send-invoice` is best effort across serverless instances.
 - **UPI QR rules.** The generated QR needs an INR invoice and a UPI ID in `name@bank` format. An uploaded custom QR image prints for any currency.
 - **No Playwright tests.** The `test:e2e` script exists, but there are no spec files yet.
 
