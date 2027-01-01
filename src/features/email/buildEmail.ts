@@ -123,9 +123,7 @@ export function buildEmailProps(
       ? doc.labels.dueDate || 'Valid until'
       : doc.status === 'paid'
         ? 'Paid on'
-        : doc.status === 'overdue' || doc.status === 'sent'
-          ? 'Due date'
-          : 'Due date';
+        : 'Due date';
   const dueText =
     doc.status === 'paid' && doc.paidAt
       ? formatDateShort(doc.paidAt.slice(0, 10), todayIso())

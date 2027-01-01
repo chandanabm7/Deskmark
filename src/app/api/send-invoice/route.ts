@@ -6,6 +6,7 @@ import { emailSendRequestSchema } from '@/types/schemas';
 import type { EmailSendFailure, EmailSendResponse } from '@/types/email';
 import { clientIp, jsonResponse } from '@/lib/http';
 import { qrPngBuffer } from '@/lib/qr';
+import { computeTotals } from '@/lib/totals';
 import { renderInvoicePdf, MAX_PDF_BYTES, pdfFileName } from '@/features/pdf/renderPdf';
 import { InvoiceEmail } from '@/features/email/InvoiceEmail';
 import { buildEmailPaymentUri, buildEmailProps, buildEmailText } from '@/features/email/buildEmail';
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
     return fail('pdf_too_large', 'The invoice PDF is larger than 4 MB. Reduce image sizes and try again.', 413);
   }
 
-  const qrUri = buildEmailPaymentUri(doc, (await import('@/lib/totals')).computeTotals(doc));
+  const qrUri = buildEmailPaymentUri(doc, computeTotals(doc));
   let qrBuffer: Buffer | null = null;
   if (qrUri) {
     try {

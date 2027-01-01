@@ -331,11 +331,6 @@ export function templateSupportsType(template: TemplateConfig, type: DocType): b
   return type === 'invoice' ? template.supports.invoice : template.supports.quote;
 }
 
-/** Columns that must stay visible so amounts always make sense. */
-export function sanitizeColumns(columns: DocumentColumns): DocumentColumns {
-  return { ...columns };
-}
-
 export const TOGGLEABLE_COLUMNS: Array<{ key: ColumnKey; label: string }> = [
   { key: 'hsn', label: 'HSN / SAC' },
   { key: 'sku', label: 'SKU' },

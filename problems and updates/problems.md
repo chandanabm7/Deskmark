@@ -2,6 +2,19 @@
 
 This log records confirmed fixes in InvoiceFlow. Each entry is dated and tied to a real change in the code.
 
+## January 1, 2027 — Non-UI code quality, dead code and repo hygiene
+
+- `package.json` had an `og` script pointing to `scripts/make-og.mjs`, which does not exist. Fixed it to run `scripts/make-brand-assets.mjs`, and added `typecheck` and `check` scripts.
+- There was no ESLint 9 flat config (`eslint.config.mjs`), `.editorconfig`, or GitHub Actions CI workflow (`.github/workflows/ci.yml`). Added all three using packages already present in `bun.lock`.
+- `src/app/api/send-invoice/route.ts` dynamically imported `computeTotals` inside the handler instead of at the top level. Moved it to a static import.
+- `src/app/api/pdf/route.ts` had two separate import statements from `@/features/pdf/renderPdf`. Merged them.
+- `src/features/pdf/buildPdfHtml.ts` ran `paginateDocument` only to emit an unused CSS comment (`/* single page */`). Removed the redundant calculation and unused imports.
+- `src/lib/storage.ts` read and parsed `localStorage` twice in `loadDocuments` and `loadClients` when schema validation failed. It now parses once and reuses the result.
+- `src/features/app/AppProvider.tsx` had an unused `loadActiveDocumentId` import, a redundant `nextDocs` variable, and serialized `doc.business` twice per document inside `updateSettings`. Cleaned up all three into a single pass.
+- `src/lib/pagination.ts` had a dead `sumHeights` helper, an unused `usedBefore` variable (`void usedBefore;`), a dead `current = 0` assignment in `countWrappedLines`, and a `void pageSize;` statement. Cleaned them up while keeping pagination math unchanged.
+- `src/features/email/buildEmail.ts` had a redundant ternary where both branches returned `'Due date'`. Simplified it.
+- Removed dead code and unused exports: `void` import silencers in `src/features/email/buildEmail.test.ts`, unused `storedDocListSchema` alias in `src/types/schemas.ts`, unused `sanitizeColumns` no-op in `src/features/templates/registry.ts`, and dead `icon()` helper in `scripts/make-brand-assets.mjs`.
+
 ## December 28, 2026 — Server limits, save failures and small logic gaps
 
 - `/api/pdf` started headless Chromium for every request with no limit. One IP could now start many renders. The route now allows 30 PDFs per IP in 10 minutes per warm instance and returns 429 with `Retry-After`.

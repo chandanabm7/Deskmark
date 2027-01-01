@@ -26,26 +26,6 @@ function drawMark(ctx, x, y, size) {
   ctx.restore();
 }
 
-function icon(size, radiusRatio = 0) {
-  const canvas = createCanvas(size, size);
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
-  if (radiusRatio > 0) {
-    ctx.fillStyle = '#2D3BE0';
-    ctx.beginPath();
-    ctx.roundRect(0, 0, size, size, size * radiusRatio);
-    ctx.fill();
-    drawMark(ctx, 0, 0, size);
-    // Redraw the mark with transparent background baked into the square.
-    const inner = size / 64;
-    drawMark(ctx, 0, 0, size);
-    void inner;
-  } else {
-    drawMark(ctx, 0, 0, size);
-  }
-  return canvas.toBuffer('image/png');
-}
-
 // Solid blue square with the white paper mark inside, for maskable icons.
 function solidIcon(size) {
   const canvas = createCanvas(size, size);

@@ -2,6 +2,15 @@
 
 This file lists the major features and improvements added to InvoiceFlow. The matching problems are in [problems.md](problems.md).
 
+## January 1, 2027 — Code quality and repository hygiene
+
+- Added `eslint.config.mjs` (ESLint 9 flat config for `next/core-web-vitals` and `next/typescript`), `.editorconfig`, and `.github/workflows/ci.yml` to run typecheck, lint, unit tests, and build on `main` pushes and pull requests.
+- Fixed the `og` script in `package.json` to run `scripts/make-brand-assets.mjs`, and added `typecheck` and `check` scripts.
+- Simplified `src/app/api/send-invoice/route.ts` (static `computeTotals` import), `src/app/api/pdf/route.ts` (merged imports), and `src/features/email/buildEmail.ts` (removed redundant ternary).
+- Removed redundant pagination work in `src/features/pdf/buildPdfHtml.ts` and avoided double `JSON.parse` on invalid storage reads in `src/lib/storage.ts`.
+- Cleaned up `src/features/app/AppProvider.tsx` (`updateSettings` single-pass sync, unused import and alias removal).
+- Removed dead code in `src/lib/pagination.ts`, `src/features/email/buildEmail.test.ts`, `src/types/schemas.ts`, `src/features/templates/registry.ts`, and `scripts/make-brand-assets.mjs`.
+
 ## December 28, 2026 — Non-UI improvements
 
 - `/api/pdf` now limits renders to 30 per IP in 10 minutes per warm instance and returns 429 with `Retry-After`.

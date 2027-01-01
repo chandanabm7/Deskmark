@@ -64,7 +64,7 @@ export interface RowStyleMetrics {
 export function rowStyleMetrics(
   template: TemplateConfig,
   columns: DocumentColumns,
-  pageSize: PageSize,
+  _pageSize: PageSize,
 ): RowStyleMetrics {
   const layout = LAYOUT_METRICS[template.layout];
   const density = DENSITY[template.density];
@@ -80,7 +80,6 @@ export function rowStyleMetrics(
   const descWidth = layout.tableWidth * (1 - otherPct / 100);
   const usable = descWidth - 12;
   const charsPerLine = Math.max(8, Math.floor(usable / (fontSize * layout.charWidthFactor)));
-  void pageSize;
   return { fontSize, lineHeight, padY, minRow, charsPerLine };
 }
 
@@ -103,13 +102,9 @@ export function countWrappedLines(text: string, charsPerLine: number): number {
         if (wordLength <= limit) {
           current = wordLength;
         } else {
-          paragraphLines += Math.floor(wordLength / limit);
-          current = wordLength % limit;
-          if (current === 0) {
-            current = 0;
-            paragraphLines -= 1;
-            current = limit;
-          }
+          const remainder = wordLength % limit;
+          paragraphLines += Math.floor(wordLength / limit) - (remainder === 0 ? 1 : 0);
+          current = remainder || limit;
         }
       } else if (current + 1 + wordLength <= limit) {
         current += 1 + wordLength;
@@ -194,7 +189,6 @@ export function paginateItems(items: LineItem[], options: PaginationOptions): Pa
   const { firstCap, nextCap, tail, pageWidth, pageHeight, metrics } = computePageCapacities(options);
   const rowHeights = items.map((item) => estimateRowHeight(item.description, metrics));
   const total = rowHeights.reduce((a, b) => a + b, 0);
-  const sumHeights = (from: number, to: number) => rowHeights.slice(from, to).reduce((a, b) => a + b, 0);
 
   let pageCount = 1;
   const capacityFor = (n: number) => {
@@ -209,7 +203,6 @@ export function paginateItems(items: LineItem[], options: PaginationOptions): Pa
   }));
 
   let end = items.length;
-  let usedBefore = total;
   for (let p = pageCount - 1; p >= 0; p -= 1) {
     const isLast = p === pageCount - 1;
     const cap = p === 0 ? (isLast ? firstCap - tail : firstCap) : isLast ? nextCap - tail : nextCap;
@@ -225,10 +218,8 @@ export function paginateItems(items: LineItem[], options: PaginationOptions): Pa
       used = rowHeights[end - 1] ?? 0;
     }
     pages[p] = { items: items.slice(start, end), startIndex: start };
-    usedBefore = sumHeights(0, start);
     end = start;
   }
-  void usedBefore;
 
   return {
     pages,

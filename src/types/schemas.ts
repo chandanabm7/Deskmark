@@ -205,5 +205,3 @@ export const emailSendRequestSchema = z
   });
 
 export type EmailSendRequestInput = z.infer<typeof emailSendRequestSchema>;
-
-export const storedDocListSchema = documentsSchema;

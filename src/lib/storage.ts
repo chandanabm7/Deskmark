@@ -55,9 +55,9 @@ function readJson(key: string): unknown {
 }
 
 export function loadDocuments(): InvoiceDoc[] {
-  const parsed = documentsSchema.safeParse(readJson(STORAGE_KEYS.documents));
-  if (parsed.success) return parsed.data;
   const raw = readJson(STORAGE_KEYS.documents);
+  const parsed = documentsSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
   if (!Array.isArray(raw)) return [];
   // Keep every valid document if one stored row is damaged.
   return raw.flatMap((entry) => {
@@ -95,9 +95,9 @@ export function loadDocument(id: string): InvoiceDoc | null {
 }
 
 export function loadClients(): Client[] {
-  const parsed = clientsSchema.safeParse(readJson(STORAGE_KEYS.clients));
-  if (parsed.success) return parsed.data;
   const raw = readJson(STORAGE_KEYS.clients);
+  const parsed = clientsSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((entry) => {
     const one = clientSchema.safeParse(entry);

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emailSendRequestSchema } from '@/types/schemas';
-import { createDefaultSettings, createSeedDocuments } from '@/lib/seed';
-import { createDraftDocument } from '@/lib/document';
-import { getTemplate } from '@/features/templates/registry';
+import { createSeedDocuments } from '@/lib/seed';
 import { buildEmailProps, buildEmailText, defaultEmailMessage, defaultEmailSubject } from './buildEmail';
 import { MemoryRateLimiter } from '@/lib/rateLimit';
 import { pdfFileName } from '@/lib/pdfFileName';
@@ -121,8 +119,3 @@ describe('pdf file name', () => {
     expect(pdfFileName({ number: '///' })).toBe('invoice.pdf');
   });
 });
-
-// Keeps unused imports honest if seed defaults change shape.
-void createDefaultSettings;
-void createDraftDocument;
-void getTemplate;

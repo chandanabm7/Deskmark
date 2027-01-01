@@ -12,7 +12,6 @@ import {
 } from 'react';
 import type { AppSettings, Client, DocType, InvoiceDoc, Theme } from '@/types/document';
 import {
-  loadActiveDocumentId,
   saveActiveDocumentId,
   saveClients,
   saveDocument,
@@ -128,12 +127,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const initial = initializeStorage(new Date());
     const today = todayIso();
     const reconciled = reconcileStatuses(initial.documents, today);
-    const nextDocs = reconciled;
-    saveDocuments(nextDocs);
-    docsRef.current = nextDocs;
+    saveDocuments(reconciled);
+    docsRef.current = reconciled;
     clientsRef.current = initial.clients;
     settingsRef.current = initial.settings;
-    setDocuments(nextDocs);
+    setDocuments(reconciled);
     setClients(initial.clients);
     setSettings(initial.settings);
     setReady(true);
@@ -306,17 +304,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // in Settings must also reach invoices that already exist. Documents that
       // already match the new profile are left alone, so their edit time stays.
       const businessJson = JSON.stringify(next.business);
-      const needsSync = docsRef.current.some((doc) => JSON.stringify(doc.business) !== businessJson);
-      if (needsSync) {
-        const nowIso = new Date().toISOString();
-        persistDocs(
-          docsRef.current.map((doc) =>
-            JSON.stringify(doc.business) === businessJson
-              ? doc
-              : { ...doc, business: { ...next.business }, updatedAt: nowIso },
-          ),
-        );
-      }
+      let changed = false;
+      const synced = docsRef.current.map((doc) => {
+        if (JSON.stringify(doc.business) === businessJson) return doc;
+        changed = true;
+        return { ...doc, business: { ...next.business }, updatedAt: new Date().toISOString() };
+      });
+      if (changed) persistDocs(synced);
     },
     [persistDocs, warnSaveFailed],
   );

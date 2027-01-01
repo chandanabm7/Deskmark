@@ -4,11 +4,10 @@ import path from 'node:path';
 import { createElement } from 'react';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import type { InvoiceDoc } from '@/types/document';
-import { PAGE_DIMENSIONS, paginateDocument } from '@/lib/pagination';
+import { PAGE_DIMENSIONS } from '@/lib/pagination';
 import { InvoiceDocument } from '@/features/templates/InvoiceDocument';
 import { DOCUMENT_CSS } from '@/features/templates/documentStyles';
 import { FONT_FILES } from '@/features/templates/fontFaces';
-import { getTemplate } from '@/features/templates/registry';
 
 let embeddedFontCss: Promise<string> | null = null;
 
@@ -59,9 +58,7 @@ async function renderMarkup(doc: InvoiceDoc): Promise<string> {
 
 /** Server-rendered HTML for one invoice. Uses the same InvoiceDocument and CSS as the screen. */
 export async function buildPdfHtml(doc: InvoiceDoc): Promise<string> {
-  const template = getTemplate(doc.templateId);
   const dims = PAGE_DIMENSIONS[doc.pageSize];
-  const pageCount = paginateDocument(doc, template).pageCount;
   const css = await getEmbeddedFontCss();
   const markup = await renderMarkup(doc);
 
@@ -80,7 +77,6 @@ body { width: ${dims.width}px; }
 .if-doc { display: block !important; gap: 0 !important; }
 .if-page { margin: 0 auto !important; box-shadow: none !important; break-after: page; page-break-after: always; }
 .if-page:last-child { break-after: auto; page-break-after: auto; }
-${pageCount > 1 ? '' : '/* single page */'}
 </style>
 </head>
 <body>${markup}</body>
