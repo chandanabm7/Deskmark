@@ -1,8 +1,8 @@
-# InvoiceFlow design plan
+# Deskmark design plan
 
 ## What this is
 
-InvoiceFlow is an invoice and quote studio for Indian freelancers and small shop owners. The document is not a preview of a form. The document is the editor. A person opens a new invoice, types on the paper, picks a template if they want one, and sends the invoice as a branded email with the PDF attached.
+Deskmark is an invoice and quote studio for Indian freelancers and small shop owners. The document is not a preview of a form. The document is the editor. A person opens a new invoice, types on the paper, picks a template if they want one, and sends the invoice as a branded email with the PDF attached.
 
 The first job is speed: new invoice to the client's inbox in under two minutes.
 
@@ -68,7 +68,7 @@ The canvas background is `desk` with a 24px fine grid of 1px lines (`desk-line`)
 
 ```
 +----------------------------------------------------------------------------------+
-| [mark] InvoiceFlow     Documents  Clients  Settings     [Download PDF] [Email now]|
+| [mark] Deskmark        Documents  Clients  Settings     [Download PDF] [Email now]|
 +--------------+-----------------------------------------------+-------------------+
 | TEMPLATES    | Invoice | Quote     [fit width][fit page][100%]  1 of 2 pages    |
 | [All][Invoice]|  [undo][redo]                                | CUSTOMIZE  Details|
@@ -89,7 +89,7 @@ The canvas background is `desk` with a 24px fine grid of 1px lines (`desk-line`)
 
 ```
 +----------------------------------------------------------------------------------+
-| InvoiceFlow     Documents  Clients  Settings                                      |
+| Deskmark        Documents  Clients  Settings                                      |
 +----------------------------------------------------------------------------------+
 | Documents                                        [New quote] [New invoice]        |
 |                                                                                  |
@@ -123,7 +123,7 @@ The canvas background is `desk` with a 24px fine grid of 1px lines (`desk-line`)
 
 ```
 +--------------------------------------------------------------+
-| InvoiceFlow   Documents Clients Settings    [Download] [Email]|
+| Deskmark      Documents Clients Settings    [Download] [Email]|
 +--------------------------------------------------------------+
 | [Templates]  Invoice|Quote  zoom  undo redo                   |
 |                 +--------------------------+                 |
@@ -139,7 +139,7 @@ The canvas background is `desk` with a 24px fine grid of 1px lines (`desk-line`)
 
 ```
 +--------------------------------------+
-| InvoiceFlow  Documents Clients Settings |
+| Deskmark     Documents Clients Settings |
 +--------------------------------------+
 | Invoice|Quote   [fit][100%]  1 of 2  |
 |   +------------------------------+   |

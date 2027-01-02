@@ -1,6 +1,13 @@
 # Problems overcome and stability record
 
-This log records confirmed fixes in InvoiceFlow. Each entry is dated and tied to a real change in the code.
+This log records confirmed fixes in Deskmark (formerly InvoiceFlow). Each entry is dated and tied to a real change in the code.
+
+## January 2, 2027 — Documentation renamed to Deskmark and updated
+
+- Project documentation still referred to the old name **InvoiceFlow** after the repository was renamed to **Deskmark** (`chandanabm7/Deskmark`).
+- Updated `README.md`, `ARCHITECTURE.md`, `DESIGN_PLAN.md`, `SECURITY.md`, `.env.example`, and both log headers to use **Deskmark**, while explicitly noting that `localStorage` keys keep the `invoiceflow:v1:` prefix for backwards compatibility.
+- Strengthened `SECURITY.md` with exact HTTP security headers, CSP directives, per-route rate limits, Turnstile timeout, size limits, and a user/deployer checklist.
+- Refreshed `README.md` and `ARCHITECTURE.md` to document the January 1, 2027 CI workflow, scripts table, and current test count (7 files, 38 tests).
 
 ## January 1, 2027 — Non-UI code quality, dead code and repo hygiene
 

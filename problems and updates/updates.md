@@ -1,6 +1,13 @@
-# InvoiceFlow Updates
+# Deskmark Updates
 
-This file lists the major features and improvements added to InvoiceFlow. The matching problems are in [problems.md](problems.md).
+This file lists the major features and improvements added to Deskmark (formerly InvoiceFlow). The matching problems are in [problems.md](problems.md).
+
+## January 2, 2027 — Documentation overhaul and Deskmark rename
+
+- Renamed all documentation references from InvoiceFlow to **Deskmark** across `README.md`, `ARCHITECTURE.md`, `DESIGN_PLAN.md`, `SECURITY.md`, `.env.example`, and the problems/updates logs.
+- Improved `README.md` with a scripts/CI table, updated latest-update summary, clearer compatibility note for existing `invoiceflow:v1:` `localStorage` keys, and accurate route/rate-limit documentation.
+- Updated and expanded `SECURITY.md` with exact rate limits table, HTTP security headers and CSP breakdown, safe sender/image/PDF controls, and a user/deployer security checklist.
+- Updated `ARCHITECTURE.md` to reflect `updateSettings` diffing, storage error toasts, rate limiting, Turnstile timeout, SVG skip, and GitHub Actions CI.
 
 ## January 1, 2027 — Code quality and repository hygiene
 

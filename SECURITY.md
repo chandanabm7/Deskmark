@@ -1,8 +1,10 @@
 # Security Policy
 
-**Last reviewed: December 27, 2026**
+**Last reviewed: January 2, 2027**
 
-InvoiceFlow is a browser-based invoice and quote app. Invoices, clients and settings stay in `localStorage` on the user's device. The server has two data routes: `/api/pdf` renders a PDF in headless Chromium, and `/api/send-invoice` sends email through Resend after a Cloudflare Turnstile check. This document explains supported versions, how to report a concern, and the security design. It is not a guarantee that the app has no vulnerabilities.
+Deskmark is a browser-based invoice and quote studio (formerly named InvoiceFlow). Invoices, clients, and settings stay in `localStorage` on the user's device. The server exposes three routes: `/api/config` reports whether email keys are configured, `/api/pdf` renders a PDF in headless Chromium, and `/api/send-invoice` sends email through Resend after a Cloudflare Turnstile check.
+
+This document describes supported versions, how to report vulnerabilities, active security controls, HTTP headers, rate limits, and known boundaries. It is not a guarantee that the app has no vulnerabilities.
 
 ## Supported versions
 
@@ -12,45 +14,99 @@ InvoiceFlow is a browser-based invoice and quote app. Invoices, clients and sett
 | Current `main` branch | Best effort |
 | Older commits and forks | Not supported |
 
-The latest deployment may be ahead of or behind the current source. Check the [updates log](problems%20and%20updates/updates.md) and [problems log](problems%20and%20updates/problems.md) before relying on a particular version.
+A live deployment may be ahead of or behind the current source tree. Check the [updates log](problems%20and%20updates/updates.md) and [problems log](problems%20and%20updates/problems.md) before relying on a particular commit.
 
 ## Reporting a vulnerability
 
-Please do not publish exploit steps, personal data, credentials or security details in a public issue or pull request.
+**Please do not publish exploit steps, personal data, credentials, or security details in a public issue or pull request.**
 
-Private vulnerability reporting may not be enabled for this repository. If you find a vulnerability, open a minimal issue titled **"Private security report request"** with no technical details. The maintainer will use it to arrange a private channel. Send the affected commit, the component involved, the possible impact and short reproduction steps only after that channel exists. Allow reasonable time for a fix before public disclosure. There is no bug bounty and no guaranteed response time.
+Private vulnerability reporting may not be enabled for this repository. If you discover a security issue:
+
+1. Open a minimal issue titled **"Private security report request"** with no technical details.
+2. Wait for the maintainer to arrange a private reporting channel.
+3. Share the affected commit, component, potential impact, and minimal reproduction steps privately.
+4. Allow reasonable time for triage and remediation before public disclosure.
+
+There is no bug bounty program and no guaranteed response SLA.
 
 ## Scope
 
-Reports are welcome for security defects in the InvoiceFlow web app, its API routes (`/api/pdf`, `/api/send-invoice`, `/api/config`), the email builders, the zod validation schemas, the rate limiter, the Turnstile check and the security headers in `next.config.ts`.
+In-scope targets for security reports:
 
-Report issues in Vercel, Resend, Cloudflare, GitHub or a browser to the relevant provider. Do not test against data, accounts or systems you do not own or have permission to test. Do not delete or change data, disrupt the service, or try to expose another person's information.
+- The Deskmark web application (`src/app/`, `src/components/`, `src/features/`)
+- API routes: `/api/config`, `/api/pdf`, `/api/send-invoice`
+- Email builders and React Email templates (`src/features/email/`)
+- Zod validation schemas (`src/types/schemas.ts`)
+- In-memory rate limiter (`src/lib/rateLimit.ts`)
+- Turnstile verification (`src/features/email/turnstile.ts`)
+- PDF rendering and HTML builder (`src/features/pdf/`)
+- Security headers and Content-Security-Policy (`next.config.ts`)
 
-## Security design and user guidance
+Please report issues in third-party platforms (Vercel, Resend, Cloudflare, GitHub, Chromium, or browsers) directly to the respective provider. Do not test against accounts, data, or deployments you do not own or have explicit permission to test. Do not disrupt service, modify data, or attempt to access another person's information.
 
-- **No accounts and no server database.** Invoices, clients, settings, logos, signatures, custom QR images and backups stay in the browser's `localStorage` on that device. Anyone with access to the browser profile can read them. Use a device lock, keep backups in a safe place, and do not use one browser profile for several people's private invoices.
-- **Server secrets.** `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY` and `MAIL_FROM_ADDRESS` are server-side only. Never put a server secret in a variable that starts with `NEXT_PUBLIC_`, in browser code, or in a committed file.
-- **Public values.** `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `NEXT_PUBLIC_SITE_URL` are public by design.
-- **Fixed sender.** The From address is always `Business name <MAIL_FROM_ADDRESS>`. The browser cannot choose it. Reply-To is set to the business email on the invoice.
-- **Validated input.** `/api/pdf` and `/api/send-invoice` check the request body with zod. The send route allows one To address and at most one CC.
-- **Server-built email.** The HTML, plain text and attachments are built on the server from the validated invoice data. Client-supplied HTML is never used.
-- **Human check.** The send route verifies the Cloudflare Turnstile token before it sends.
-- **Rate limits.** The send route allows 8 sends per 10 minutes per IP on a warm instance and caps sends per day. The limiter is in memory, so each serverless instance has its own count. Use a shared store for a strict global cap.
-- **Size limits.** The PDF is capped at 4 MB. Uploaded images (logo, signature, custom QR) must be PNG, JPG, WebP or GIF and at most 1.2 MB each, and are read in the browser into data URLs.
-- **Email images.** The logo and payment QR are sent as inline CID attachments, not data URLs.
-- **Logs.** The send route does not log email addresses, message text or invoice content.
-- **Headers.** `next.config.ts` sets `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` and a Content-Security-Policy. The policy allows the Cloudflare Turnstile widget on the Email dialog.
-- **No tracking.** There is no analytics. Fonts are bundled in `public/fonts` and inlined into the PDF HTML, so Chromium makes no network font request.
-- **No email keys.** When the email keys are missing, **Email now** is hidden and `/api/send-invoice` returns `not_configured` without sending.
-- **PDF browser.** PDF and email rendering use headless Chromium (`puppeteer-core` with `@sparticuz/chromium` on Vercel) against HTML built by the app, not arbitrary user URLs.
+## Security controls
+
+### Data storage and privacy
+
+- **No accounts and no server database.** Invoices, clients, settings, logos, signatures, custom QR images, and backups stay in the browser's `localStorage` on that device. Anyone with access to the browser profile can read them.
+- **No tracking or analytics.** Fonts are bundled locally in `public/fonts` and inlined into PDF HTML so Chromium makes no external network requests for fonts. The only third-party browser script is Cloudflare Turnstile inside the Email dialog.
+- **No sensitive server logging.** `/api/send-invoice` does not log email addresses, message text, or invoice content.
+- **Storage key compatibility.** Browser storage keys retain the `invoiceflow:v1:` prefix so existing local data remains accessible after the rename to Deskmark.
+
+### Secrets and configuration
+
+- **Server-only secrets:** `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, and `MAIL_FROM_ADDRESS` must stay server-side only. Never place secrets in `NEXT_PUBLIC_` variables, client code, or committed files.
+- **Public variables by design:** `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `NEXT_PUBLIC_SITE_URL` are exposed to the client.
+- **Safe fallback when unconfigured:** When any required email variable is missing, **Email now** is hidden in the UI and `/api/send-invoice` returns HTTP `503` (`not_configured`) without sending.
+
+### API validation, email safety, and PDF limits
+
+- **Schema validation:** `/api/pdf` and `/api/send-invoice` validate every request body with zod. Email sends allow one `To` address and at most one `CC`.
+- **Fixed sender:** `From` is always `Business name <MAIL_FROM_ADDRESS>` (control characters, quotes, and angle brackets are stripped from the display name and truncated to 80 characters). Clients cannot spoof the sender. `Reply-To` is set to the business email on the invoice.
+- **Server-built email:** HTML, plain text, and attachments are generated strictly on the server from validated invoice data. Client-supplied HTML is never used.
+- **Inline image safety:** Logo and payment QR images are sent as inline CID attachments, not data URLs. Only PNG, JPG, WebP, and GIF images are accepted for email attachments; **SVG is skipped** to avoid script-bearing SVG payloads.
+- **Human verification:** `/api/send-invoice` verifies the Cloudflare Turnstile token before rendering or sending. Requests time out after **8 seconds** and treat timeouts as failures.
+- **Safe PDF file names:** Both the email body and attachment use the shared `pdfFileName` helper (`src/lib/pdfFileName.ts`).
+- **Size limits:** Generated PDFs are capped at **4 MB** (larger outputs return HTTP `413`). Uploaded images (logo, signature, custom QR) must be PNG, JPG, WebP, or GIF and at most **1.2 MB** each.
+- **Controlled Chromium rendering:** Headless Chromium (`puppeteer-core` with `@sparticuz/chromium` on Vercel) renders HTML built by Deskmark itself, never arbitrary user-supplied URLs.
+
+### Rate limits (per warm serverless instance)
+
+| Route | Window | Limit per IP | Daily cap | `429` `Retry-After` header |
+| --- | --- | --- | --- | --- |
+| `/api/pdf` | 10 minutes | 30 requests | 2,000 requests | Yes |
+| `/api/send-invoice` | 10 minutes | 8 requests | 200 requests | Yes (window limit) |
+
+The rate limiter (`src/lib/rateLimit.ts`) is in-memory per serverless instance, prunes stale keys, and caps tracked keys at 5,000 to bound memory usage. Because serverless instances do not share memory, these limits are best effort; deploy a shared store (such as Redis/Upstash) if strict global enforcement is required.
+
+### HTTP security headers (`next.config.ts`)
+
+| Header | Value |
+| --- | --- |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `X-Frame-Options` | `DENY` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Content-Security-Policy` | `default-src 'self'`, `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com` (plus `'unsafe-eval'` in dev only), `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob:`, `font-src 'self' data:`, `connect-src 'self' https://challenges.cloudflare.com`, `frame-src https://challenges.cloudflare.com`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'` |
+
+`poweredByHeader` is disabled in `next.config.ts`.
+
+## User and deployer checklist
+
+- Lock your device and browser profile if you store private invoices locally.
+- Store exported JSON backups in a secure location; they contain unencrypted business and client data.
+- Do not share a single browser profile across multiple people's private invoices.
+- Verify your Resend sending domain with **SPF and DKIM** before sending to clients.
+- Configure your production domain inside the Cloudflare Turnstile widget.
+- Run a fresh dependency audit (e.g., `npm audit` or `bun pm ls`) before production releases.
 
 ## Known boundaries and limitations
 
-- The app has no sign-in or access control. It serves each visitor from their own browser storage. Do not treat the deployed URL as a private, shared workspace without adding access control first.
-- The Vercel deployment needs enough memory and time to run headless Chromium. A low limit returns an error; editing and printing still work.
-- Dependency advisories change over time. Run a fresh dependency audit before a release.
-- The project does not claim a penetration test or a security certification.
+- Deskmark has no authentication or multi-user access control. Do not treat a public deployment as a shared private workspace without adding authentication first.
+- In-memory rate limits do not synchronize across multiple serverless instances.
+- Headless Chromium requires sufficient memory and execution time on Vercel; constrained plans return an error while editing and browser printing continue to work.
+- Dependency advisories change over time; the project does not claim a formal penetration test or security certification.
 
 ## Maintainer response
 
-The maintainer will assess a report, confirm the affected component and impact, and fix what is confirmed based on severity. If a report affects users, the maintainer will consider a temporary mitigation and a clear note in the logs. There is no formal service-level agreement.
+The maintainer will review incoming reports, confirm the affected component and impact, and prioritize verified fixes by severity. When appropriate, temporary mitigations and notes will be added to the project logs. There is no formal service-level agreement.

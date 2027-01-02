@@ -1,6 +1,8 @@
 # Architecture
 
-InvoiceFlow keeps calculation, storage and UI in separate layers so each part can change or be tested without touching the rest.
+Deskmark keeps calculation, storage and UI in separate layers so each part can change or be tested without touching the rest.
+
+> **Rename note:** Deskmark was previously named InvoiceFlow. Existing `localStorage` keys keep the `invoiceflow:v1:` prefix in `src/lib/storage.ts` so saved user data stays compatible.
 
 ## Folder map
 
@@ -98,13 +100,16 @@ problems and updates/          Problems and updates logs
 ## Data flow
 
 - `storage.ts` reads and writes `localStorage`.
-- `AppProvider` loads storage once, keeps documents, clients and settings in state, and saves every change. `updateSettings` also writes the new business profile into every existing document, so a new UPI ID, QR image, logo, address or bank detail reaches old invoices.
+- `AppProvider` loads storage once, keeps documents, clients and settings in state, and saves every change. `updateSettings` writes the new business profile only into documents whose business profile actually changed, preserving `updatedAt` on untouched invoices.
+- Storage write failures (for example quota errors) surface an error toast instead of failing silently.
 - The editor keeps the open document in `useDocumentHistory`, saves every change through `AppProvider`, and records undo snapshots locally.
 - `InvoiceDocument` is pure UI over one `InvoiceDoc`. The screen, thumbnails, print and the server PDF all use it.
 - Payment block: if `business.upiQrDataUrl` is set, that image prints. Else a vector QR is drawn from `upiId` when the currency is INR and the UPI ID format is valid. Else the paper shows a short hint. `lib/share.ts` builds the plain-text summary and WhatsApp URL without DOM APIs.
 - Backup: `SettingsScreen` exports documents, clients and settings as JSON. Import checks each part with the zod schemas, then `AppProvider.importBackup` replaces state and storage.
-- `/api/pdf` and `/api/send-invoice` validate input, render the same document in Chromium, and return bytes or send mail. The send route builds the email HTML, plain text and CID image attachments on the server.
+- `/api/pdf` and `/api/send-invoice` validate input, enforce per-instance in-memory rate limits (`lib/rateLimit.ts`), render the same document in Chromium, and return bytes or send mail. The send route verifies the Turnstile token (8-second timeout), builds email HTML, plain text, and CID image attachments on the server (skipping SVG logos), and uses the shared `pdfFileName` helper.
 
 ## Tests
 
-Vitest unit tests sit next to the code: `totals`, `pagination`, `document`, `upi`, `share`, `buildEmail` and the template `registry`. Run them with `npm test`.
+Vitest unit tests sit next to the code: `totals`, `pagination`, `document`, `upi`, `share`, `buildEmail`, and the template `registry` (7 files, 38 tests). Run them with `npm test` or `bun run test`.
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs `typecheck`, `lint`, `test`, and `build` on pushes and pull requests to `main`.
