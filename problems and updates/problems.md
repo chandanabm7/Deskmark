@@ -8,6 +8,8 @@ This log records confirmed fixes in Deskmark (formerly InvoiceFlow). Each entry 
 - Updated `README.md`, `ARCHITECTURE.md`, `DESIGN_PLAN.md`, `SECURITY.md`, `.env.example`, and both log headers to use **Deskmark**, while explicitly noting that `localStorage` keys keep the `invoiceflow:v1:` prefix for backwards compatibility.
 - Strengthened `SECURITY.md` with exact HTTP security headers, CSP directives, per-route rate limits, Turnstile timeout, size limits, and a user/deployer checklist.
 - Refreshed `README.md` and `ARCHITECTURE.md` to document the January 1, 2027 CI workflow, scripts table, and current test count (7 files, 38 tests).
+- Expanded `SECURITY.md` with a Mermaid trust-boundary diagram, safe-harbor section, exact `zod` validation limits from `src/types/schemas.ts`, email header-injection sanitization, Chromium isolation details, and role-based operational checklists.
+- Added `CONTRIBUTING.md` and expanded `README.md` (API reference, all 16 templates table, troubleshooting FAQ) and `ARCHITECTURE.md` (layer-boundary diagram and API contracts).
 
 ## January 1, 2027 — Non-UI code quality, dead code and repo hygiene
 
