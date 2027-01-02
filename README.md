@@ -36,7 +36,9 @@ Deskmark is an invoice and quote studio for Indian freelancers and small shop ow
 | Understand the code layers | [Architecture](ARCHITECTURE.md) |
 | Read the design decisions | [Design plan](DESIGN_PLAN.md) |
 | Security policy & reporting | [Security policy](SECURITY.md) |
+| Contributing guide | [Contributing](CONTRIBUTING.md) |
 | Set up email delivery | [Email setup](#email-setup-resend--cloudflare-turnstile) |
+| API reference | [API reference](#api-reference) |
 | Deploy to Vercel | [Deploy on Vercel](#deploy-on-vercel) |
 
 ### Latest update
@@ -169,7 +171,31 @@ Deskmark ships its own icon and social preview image. Open the app locally or on
 
 ## Features
 
-- **16 invoice and quote templates** built from 11 layouts: Classic, Ledger, Whitespace, Bold Band, Sidebar, Boardroom, Studio, Receipt, Hourly, Tax Invoice (GST), Quotation, Proforma, Amount Due First, Elegant, Compact, and Retail Counter. Each template is data plus a layout component, so switching templates never loses entered data.
+- **16 invoice and quote templates** built from 11 layouts. Each template is data plus a layout component, so switching templates never loses entered data.
+
+<details>
+<summary><strong>View all 16 templates</strong></summary>
+
+| Template | Category | Layout |
+| --- | --- | --- |
+| Classic | Invoice | `classic` |
+| Ledger | Invoice | `grid` |
+| Bold Band | Invoice | `band` |
+| Sidebar | Invoice | `sidebar` |
+| Boardroom | Invoice | `boardroom` |
+| Compact | Invoice | `compact` |
+| Retail Counter | Invoice | `grid` |
+| Tax Invoice (GST) | GST | `grid` |
+| Proforma | GST | `boardroom` |
+| Quotation | Quote | `classic` |
+| Studio | Service | `studio` |
+| Hourly | Service | `hourly` |
+| Amount Due First | Service | `due-first` |
+| Whitespace | Minimal | `minimal` |
+| Elegant | Minimal | `minimal` |
+| Receipt | Minimal | `thermal` |
+
+</details>
 - **Edit on the paper.** One `InvoiceDocument` component renders the editor, gallery thumbnails, print view, and PDF. Every field is a borderless, auto-growing input in the same font, size, and position as the printed text.
 - **Line items.** Edit description, HSN, SKU, quantity, rate, discount, and tax in place. `Tab` moves between cells, `Enter` adds a row at the end, a hover handle reorders rows, and totals update live.
 - **Pagination.** Rows are measured from wrapped description length and pages are filled from the back, so totals and notes always fit on the last page. A row is never split across pages.
@@ -290,6 +316,25 @@ Server rules in `/api/send-invoice`:
 - Does not log email addresses, message text, or invoice content.
 - In-memory rate limits are best effort across serverless instances; use a shared store for strict global caps.
 
+## API reference
+
+All API routes return JSON with `Cache-Control: no-store` (except successful PDF responses, which return `application/pdf`).
+
+| Route | Method | Purpose | Validation & Limits | Responses |
+| --- | --- | --- | --- | --- |
+| `/api/config` | `GET` | Reports `{ emailConfigured: boolean }` | None | `200` |
+| `/api/pdf` | `POST` | Renders `{ invoice }` to PDF bytes | `.strict()` zod schema, **30 req / 10 min / IP**, **2,000 / day**, **4 MB** PDF cap | `200` PDF, `400`, `413`, `429` (`Retry-After`), `500` |
+| `/api/send-invoice` | `POST` | Sends invoice email with inline images & PDF attachment | `.strict()` zod schema, Turnstile (8 s timeout), **8 req / 10 min / IP**, **200 / day**, **4 MB** PDF cap | `200`, `400`, `403`, `413`, `429` (`Retry-After` on window), `500`, `503` (`not_configured`) |
+
+## Troubleshooting & FAQ
+
+- **PDF download fails locally:** Set `CHROME_EXECUTABLE_PATH` in `.env.local` to your local Chrome or Chromium binary and restart the dev server.
+- **Email now button is hidden:** One or more of `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`, `TURNSTILE_SECRET_KEY`, or `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is missing. Check `.env.local` or Vercel environment variables.
+- **Turnstile fails on deployed site:** Add your exact production domain (including preview domains if needed) to the Cloudflare Turnstile widget allowlist.
+- **Email only reaches your own address:** Unverified Resend accounts are in sandbox mode. Verify your sending domain with SPF and DKIM in Resend.
+- **QR code shows a format or currency hint:** Generated UPI QRs require currency `INR` and a valid `name@bank` UPI ID. Upload a custom QR image in Settings or the editor Details tab to print a QR for any currency.
+- **Browser save error toast:** `localStorage` may be full (large logos, signatures, or QR images count toward the browser quota). Export a backup, shrink images under 1.2 MB, or clear unused documents.
+
 ## Money and rounding rules
 
 - Every amount is stored as an integer number of **paise**. Conversion happens only at display or API edges.
@@ -370,7 +415,8 @@ problems and updates/          Problems and updates logs (see maintainer note)
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Folder map, data flow, and where to add a feature |
 | [DESIGN_PLAN.md](DESIGN_PLAN.md) | Design principles, colour tokens, typography, layout, and rules |
-| [SECURITY.md](SECURITY.md) | Reporting, scope, security controls, headers, rate limits, and limitations |
+| [SECURITY.md](SECURITY.md) | Reporting, threat model, controls, headers, rate limits, and checklists |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, layer rules, checks, and pull request checklist |
 | [Updates](problems%20and%20updates/updates.md) | Dated list of features and improvements |
 | [Problems overcome](problems%20and%20updates/problems.md) | Dated list of problems and how they were fixed |
 | [.env.example](.env.example) | Environment variable names and notes |

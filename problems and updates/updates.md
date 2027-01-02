@@ -8,6 +8,9 @@ This file lists the major features and improvements added to Deskmark (formerly 
 - Improved `README.md` with a scripts/CI table, updated latest-update summary, clearer compatibility note for existing `invoiceflow:v1:` `localStorage` keys, and accurate route/rate-limit documentation.
 - Updated and expanded `SECURITY.md` with exact rate limits table, HTTP security headers and CSP breakdown, safe sender/image/PDF controls, and a user/deployer security checklist.
 - Updated `ARCHITECTURE.md` to reflect `updateSettings` diffing, storage error toasts, rate limiting, Turnstile timeout, SVG skip, and GitHub Actions CI.
+- Upgraded `SECURITY.md` into a full security policy with a trust-boundary diagram, safe harbor, in/out-of-scope rules, exact `zod` input constraints, email/PDF isolation controls, rate limits, CSP/headers table, and checklists for end users, deployers, and contributors.
+- Added `CONTRIBUTING.md` covering setup, layer rules, checks, documentation/log requirements, and a PR checklist.
+- Added an API reference table, 16-template gallery table, and troubleshooting FAQ to `README.md`, plus a layer-dependency diagram and API contracts section to `ARCHITECTURE.md`.
 
 ## January 1, 2027 — Code quality and repository hygiene
 

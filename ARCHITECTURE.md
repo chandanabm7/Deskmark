@@ -4,6 +4,31 @@ Deskmark keeps calculation, storage and UI in separate layers so each part can c
 
 > **Rename note:** Deskmark was previously named InvoiceFlow. Existing `localStorage` keys keep the `invoiceflow:v1:` prefix in `src/lib/storage.ts` so saved user data stays compatible.
 
+## Layer boundaries
+
+```mermaid
+flowchart TD
+    TYPES["src/types/<br/>TypeScript types + strict zod schemas"]
+    LIB["src/lib/<br/>Pure logic, calculations, storage adapter, rate limiter"]
+    FEAT["src/features/<br/>Domain UI, PDF builder, email builder, templates"]
+    COMP["src/components/<br/>Shared AppShell and Modal"]
+    APP["src/app/<br/>Next.js pages and API routes"]
+
+    TYPES --> LIB
+    TYPES --> FEAT
+    LIB --> FEAT
+    FEAT --> COMP
+    COMP --> APP
+    FEAT --> APP
+    LIB --> APP
+```
+
+Rules:
+
+- `src/lib/` stays free of React and DOM imports (except `storage.ts` and `imageFile.ts` which isolate browser APIs).
+- Only `src/lib/storage.ts` touches `localStorage`.
+- `src/types/schemas.ts` is the single validation source of truth for API routes and backup imports.
+
 ## Folder map
 
 ```
@@ -107,6 +132,12 @@ problems and updates/          Problems and updates logs
 - Payment block: if `business.upiQrDataUrl` is set, that image prints. Else a vector QR is drawn from `upiId` when the currency is INR and the UPI ID format is valid. Else the paper shows a short hint. `lib/share.ts` builds the plain-text summary and WhatsApp URL without DOM APIs.
 - Backup: `SettingsScreen` exports documents, clients and settings as JSON. Import checks each part with the zod schemas, then `AppProvider.importBackup` replaces state and storage.
 - `/api/pdf` and `/api/send-invoice` validate input, enforce per-instance in-memory rate limits (`lib/rateLimit.ts`), render the same document in Chromium, and return bytes or send mail. The send route verifies the Turnstile token (8-second timeout), builds email HTML, plain text, and CID image attachments on the server (skipping SVG logos), and uses the shared `pdfFileName` helper.
+
+## API contracts
+
+- **`GET /api/config`** — Dynamic route returning `{ emailConfigured: boolean }`. Never exposes secret values.
+- **`POST /api/pdf`** — Node.js runtime (`maxDuration = 60`). Rate-limited (`30 / 10 min / IP`, `2,000 / day`). Validates `{ invoice }` with `pdfRequestSchema`, renders via headless Chromium, enforces `MAX_PDF_BYTES` (`4 MB`), returns `application/pdf` with `Content-Disposition: attachment` using `pdfFileName()`.
+- **`POST /api/send-invoice`** — Node.js runtime (`maxDuration = 60`). Checks required env keys first (`503 not_configured`), applies rate limiter (`8 / 10 min / IP`, `200 / day`), validates body with `emailSendRequestSchema`, verifies Turnstile (`8 s` timeout, fail-closed), renders PDF (`4 MB` cap), builds React Email HTML + plain text, attaches raster logo/QR as inline CID attachments (skipping SVG), and sends via Resend.
 
 ## Tests
 
